@@ -5167,6 +5167,26 @@
             },
             "activityLog": [
                 {
+                    "msg": "Exported CSV",
+                    "time": "08:06",
+                    "type": "good"
+                },
+                {
+                    "msg": "Advanced to Race 23 (ABU DHABI)",
+                    "time": "08:06",
+                    "type": "good"
+                },
+                {
+                    "msg": "Manually entered result for QATAR",
+                    "time": "08:01",
+                    "type": "good"
+                },
+                {
+                    "msg": "Admin unlocked",
+                    "time": "08:00",
+                    "type": "good"
+                },
+                {
                     "msg": "Admin force-resolved draft for r23",
                     "time": "21:38",
                     "type": "warn"
@@ -5394,26 +5414,6 @@
                 {
                     "msg": "Admin unlocked",
                     "time": "18:00",
-                    "type": "good"
-                },
-                {
-                    "msg": "Admin unlocked",
-                    "time": "21:00",
-                    "type": "good"
-                },
-                {
-                    "msg": "Auto-resolved draft for SINGAPORE \u2014 deadline passed",
-                    "time": "21:00",
-                    "type": "warn"
-                },
-                {
-                    "msg": "Deadline set for SINGAPORE: 08/10/2026, 21:00:00",
-                    "time": "20:50",
-                    "type": "good"
-                },
-                {
-                    "msg": "Admin unlocked",
-                    "time": "20:49",
                     "type": "good"
                 }
             ],
@@ -5670,6 +5670,18 @@
                     "8": "SAI",
                     "9": "RUS",
                     "10": "LEC"
+                },
+                "r23": {
+                    "1": "ANT",
+                    "2": "RUS",
+                    "3": "PIA",
+                    "4": "VER",
+                    "5": "NOR",
+                    "6": "HAM",
+                    "7": "LEC",
+                    "8": "HAD",
+                    "9": "LAW",
+                    "10": "BOR"
                 }
             },
             "notifEnabled": true,
@@ -5694,9 +5706,10 @@
                 "r19": true,
                 "r20": true,
                 "r21": true,
-                "r22": true
+                "r22": true,
+                "r23": true
             },
-            "currentRaceIdx": 21,
+            "currentRaceIdx": 22,
             "draftDeadlines": {
                 "r4": "2026-10-01T21:30:00.000Z",
                 "r7": "2026-05-21T20:00:00.000Z",
@@ -6079,7 +6092,7 @@
                 }
             }
         },
-        "updated_at": "2026-11-26T21:38:45.753+00:00",
+        "updated_at": "2026-11-30T08:07:15.095+00:00",
         "version": 1
     }
 ]
