@@ -11,7 +11,8 @@ or its Supabase project (`knodunjnsxelmpziupwk`).
 | Decision | Choice |
 | --- | --- |
 | Pick rotation | Snake: draft order reverses each race |
-| No submission | Lowest-ranked driver still available, ranked by current form rating |
+| No submission | Lowest-rated driver still free, after everyone else has picked (current form rating) |
+| Short list, all taken | Highest-rated driver still free, at the player's own turn |
 | Predictions | Dropped |
 | Sprints | Not scored |
 | Deadline | Thursday 21:00 Europe/London before each race |
