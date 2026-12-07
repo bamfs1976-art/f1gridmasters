@@ -84,6 +84,8 @@ nav.tabs button.on svg{color:var(--red)}
 .empty{text-align:center;padding:28px 12px;color:var(--muted)}
 .trophy{font-size:40px;margin-bottom:6px}
 .hidden{display:none}
+button.row{font:inherit;color:inherit}
+details summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -138,7 +140,9 @@ async function rpc(name, args){
 }
 const ERRORS = {picks_closed:'Picks are closed for this race.', not_in_season:'You are not in this season yet.',
   duplicate_driver:'A driver appears twice in your list.', empty_list:'Add at least one driver first.',
-  stale_version:'Your picks changed on another device. Reload and check them.', link_invalid:'That link has expired or been replaced. Ask Anthony for a new one.'};
+  stale_version:'Your picks changed on another device. Reload and check them.', link_invalid:'That link has expired or been replaced. Ask Anthony for a new one.',
+  not_admin:'Only the admin can do that.', draw_first:'Draw the pick order first.', nothing_to_confirm:'This result is already confirmed.',
+  need_top_10:'Add all ten finishers.', race_not_ready:'This race isn\'t ready for a result yet.', no_race_to_open:'There is no upcoming race to open.'};
 const errText = e => { const k = Object.keys(ERRORS).find(k => (e.message||'').includes(k)); return k ? ERRORS[k] : 'Something went wrong. Try again.'; };
 
 // ---------- boot ----------
@@ -199,6 +203,8 @@ async function go(tab){
     else if (tab === 'picks') showPicks();
     else if (tab === 'standings') await showStandings();
     else if (tab === 'history') await showHistory();
+    else if (tab === 'admin') await showAdmin();
+    else if (tab === 'results') showResultsPicker();
     else showMore();
   } catch(e){ console.error(e); $app.innerHTML = `<p class="empty">${esc(errText(e))}</p>`; }
   window.scrollTo(0, 0);
@@ -354,10 +360,158 @@ function showMore(){
   $app.innerHTML = header() + `<h1>More</h1>
     <div class="list" style="margin-top:12px">
       <div class="row"><div class="grow"><div class="name">How it works</div><div class="meta">Rank drivers before Thursday 21:00. Picks go in snake order, reversing each race. Miss the deadline and you get the lowest-rated driver left.</div></div></div>
-      ${S.ctx.is_admin ? `<div class="row"><div class="grow"><div class="name">Admin tools</div><div class="meta">Coming next: draw, player links and results.</div></div></div>` : ''}
+      ${S.ctx.is_admin ? `<button class="row" style="width:100%;text-align:left" data-go="admin"><div class="grow"><div class="name">Admin tools</div><div class="meta">Player links, the draw, results</div></div><span class="sub">›</span></button>` : ''}
     </div>
+    ${S.ctx.is_admin ? '' : `<details style="margin-top:16px"><summary class="sub">Admin sign-in</summary>
+      <p class="sub" style="margin-top:8px">Signing in by email replaces this phone's player sign-in. Open your own player link again afterwards to be both.</p>
+      <input id="email" class="input" type="email" autocomplete="email" placeholder="you@example.com">
+      <button class="btn ghost" id="sendlink">Email me a sign-in link</button></details>`}
     <button class="btn ghost" style="margin-top:16px" id="signout">Sign out of this phone</button>`;
   document.getElementById('signout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  const send = document.getElementById('sendlink'); if (send) send.onclick = sendAdminLink;
+}
+async function sendAdminLink(){
+  const email = document.getElementById('email').value.trim();
+  if (!email) return;
+  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}});
+  toast(error ? 'Could not send the email. Try again shortly.' : 'Check your email for the sign-in link.');
+}
+
+// ---------- admin ----------
+// Two taps for anything that can't be undone: the first arms the button, the second acts.
+function armed(btn, label){
+  if (btn.dataset.armed) return true;
+  btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label;
+  setTimeout(() => { if (btn.isConnected){ delete btn.dataset.armed; btn.textContent = old; } }, 4000);
+  return false;
+}
+async function showAdmin(){
+  const o = S.admin = await rpc('admin_overview', {p_season: S.ctx.season});
+  const setup = o.status === 'setup';
+  const linked = o.players.filter(p => p.devices > 0).length;
+  let h = `<div class="back"><button class="iconbtn" data-go="more" aria-label="Back">‹</button>
+    <div><h1 style="font-size:22px;margin:0">Admin</h1><div class="sub">${o.season} season · ${esc(o.status)}</div></div></div>`;
+
+  // Races that need you
+  if (!setup){
+    const todo = o.races.filter(r => r.status !== 'open');
+    const open = o.races.find(r => r.status === 'open');
+    h += `<h2>Races</h2>`;
+    if (open) h += `<div class="notice info"><i class="dot" style="background:var(--blue)"></i><div><b>${esc(gpName(open.name))} is open</b><br><span class="sub">Picks close ${esc(when(open.deadline_at))}. Nothing to do until then.</span></div></div>`;
+    for (const r of todo){
+      if (r.status === 'resolved'){
+        const f = r.fetch;
+        h += `<div class="card" style="margin-bottom:10px"><div class="eyebrow">Round ${r.round}</div><b>${esc(gpName(r.name))}</b>
+          <p class="sub" style="margin:6px 0 12px">Picks are made. Waiting for the result: the app checks every 15 minutes after the race${f ? ` (last check: ${esc(f.status.replace('_',' '))})` : ''}.</p>
+          <button class="btn ghost" data-enter="${r.id}">Enter the result myself</button></div>`;
+      } else if (r.status === 'results_pending'){
+        h += `<div class="card" style="margin-bottom:10px"><div class="eyebrow">Round ${r.round} · check and confirm</div><b>${esc(gpName(r.name))}</b>
+          <p class="sub" style="margin:6px 0 10px">Source: ${r.results?.[0]?.source === 'jolpica' ? 'fetched automatically' : 'entered by you'}. Check it against the official result, including penalties.</p>
+          <div class="list" style="margin-bottom:12px">${(r.results || []).map(x => { const d = driver(x.code);
+            return `<div class="row"><span class="pos">P${x.pos}</span><div class="grow"><div class="name">${esc(d.first)} ${esc(d.last)}</div></div><span class="meta">${sw(d.team)}+${POINTS[x.pos-1]}</span></div>`; }).join('')}</div>
+          <button class="btn green" data-confirm="${r.id}">Confirm result and open next race</button>
+          <button class="btn ghost" style="margin-top:8px" data-enter="${r.id}">Correct it</button></div>`;
+      }
+    }
+    if (!open && !todo.length) h += `<p class="sub">Nothing waiting.</p>`;
+  }
+
+  // Draw and start
+  if (setup){
+    h += `<h2>1. Player links</h2><p class="sub" style="margin-bottom:10px">${linked} of ${o.players.length} players have opened their link. Send each player their own link on WhatsApp.</p>`;
+  } else {
+    h += `<h2>Player links <span class="sub" style="font-size:14px">${linked}/${o.players.length} opened</span></h2>`;
+  }
+  h += `<div class="list">` + o.players.map(p => `<div class="row">
+      ${o.drawn ? `<span class="pos">P${p.base_position}</span>` : ''}
+      <div class="grow"><div class="name">${esc(p.name)}</div><div class="meta">${p.devices ? `<span class="green">✓ Opened</span>` : p.link_active ? 'Link sent, not opened' : 'No link yet'}</div></div>
+      <button class="btn ghost" style="width:auto;padding:10px 14px;font-size:15px" data-link="${p.id}" data-name="${esc(p.name)}">${p.link_active ? 'New link' : 'Create link'}</button></div>`).join('') + `</div>
+    <p class="foot">A new link signs the player out of their old one. Use it if a link is lost or shared by mistake.</p>`;
+
+  if (setup){
+    h += `<h2>2. Draw the pick order</h2>`;
+    h += o.drawn
+      ? `<p class="sub" style="margin-bottom:10px">Drawn. Round 1 uses this order, then it snakes: the order reverses every race.</p>
+         <button class="btn ghost" id="drawcard">Share the draw card</button>
+         <h2>3. Open round 1 for picks</h2>
+         <p class="sub" style="margin-bottom:10px">Players can pick as soon as you do this.</p>
+         <button class="btn red" id="start">Open round 1</button>`
+      : `<p class="sub" style="margin-bottom:10px">A random draw of all ${o.players.length} players. It can only be done once.</p>
+         <button class="btn red" id="draw">Draw the pick order</button>`;
+  }
+  $app.innerHTML = h;
+
+  $app.querySelectorAll('[data-link]').forEach(b => b.onclick = () => issueLink(b));
+  $app.querySelectorAll('[data-enter]').forEach(b => b.onclick = () => { S.resRace = o.races.find(r => r.id === b.dataset.enter); S.res = (S.resRace.results || []).map(x => x.code); go('results'); });
+  $app.querySelectorAll('[data-confirm]').forEach(b => b.onclick = async () => {
+    if (!armed(b, 'Tap again to confirm')) return;
+    try { await rpc('confirm_results', {p_race_id: b.dataset.confirm}); toast('Result confirmed. Points added and the next race is open.'); showAdmin(); }
+    catch(e){ toast(errText(e)); }
+  });
+  const draw = document.getElementById('draw');
+  if (draw) draw.onclick = async () => {
+    if (!armed(draw, 'Tap again to draw. This is final.')) return;
+    try { await rpc('admin_draw_base_order', {p_season: S.ctx.season}); toast('Pick order drawn.'); showAdmin(); }
+    catch(e){ toast(errText(e)); }
+  };
+  const card = document.getElementById('drawcard'); if (card) card.onclick = shareDrawCard;
+  const start = document.getElementById('start');
+  if (start) start.onclick = async () => {
+    if (!armed(start, 'Tap again to open picks')) return;
+    try { await rpc('admin_start_season', {p_season: S.ctx.season}); S.ctx = await rpc('get_app_context'); toast('Round 1 is open for picks.'); go('race'); }
+    catch(e){ toast(errText(e)); }
+  };
+}
+async function issueLink(btn){
+  const name = btn.dataset.name;
+  if (btn.textContent.trim() === 'New link' && !armed(btn, 'Tap to replace')) return;
+  try {
+    const token = await rpc('admin_issue_player_link', {p_player_id: btn.dataset.link});
+    const url = `${location.origin}${location.pathname}#claim=${token}`;
+    const text = `Hi ${name}, here's your Grid Masters ${S.ctx.season} link. Tap it on your phone and you're signed in, no password needed. It's just for you, so please don't share it.\n${url}`;
+    if (navigator.share){ try { await navigator.share({text}); } catch(_){} }
+    else { await navigator.clipboard.writeText(text); toast(`Message for ${name} copied. Paste it into WhatsApp.`); }
+    showAdmin();
+  } catch(e){ toast(errText(e)); }
+}
+function shareDrawCard(){
+  const o = S.admin, W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif';
+  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#d70a0a'; g.fillRect(0, 0, W, 14);
+  g.fillStyle = '#9aa3b5'; g.font = `700 30px ${F}`; g.fillText(`GRID MASTERS ${o.season}`, 80, 120);
+  g.fillStyle = '#f2f4f8'; g.font = `800 72px ${F}`; g.fillText('The draw', 80, 200);
+  g.fillStyle = '#9aa3b5'; g.font = `400 32px ${F}`; g.fillText('Round 1 pick order. It reverses every race.', 80, 255);
+  o.players.forEach((p, i) => {
+    const col = i < 8 ? 0 : 1, row = i % 8, x = 80 + col * 470, y = 330 + row * 110;
+    g.fillStyle = '#151922'; g.beginPath(); g.roundRect(x, y, 440, 90, 18); g.fill();
+    g.fillStyle = i === 0 ? '#f5b83d' : '#f2f4f8'; g.font = `800 40px ${F}`; g.fillText(`P${p.base_position}`, x + 28, y + 60);
+    g.fillStyle = '#f2f4f8'; g.font = `700 40px ${F}`; g.fillText(p.name, x + 130, y + 60);
+  });
+  g.fillStyle = '#9aa3b5'; g.font = `400 28px ${F}`; g.fillText('Picks close Thursdays at 21:00 UK time.', 80, H - 60);
+  c.toBlob(async blob => {
+    const file = new File([blob], `grid-masters-${o.season}-draw.png`, {type:'image/png'});
+    if (navigator.canShare?.({files:[file]})){ try { await navigator.share({files:[file]}); return; } catch(_){ return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  });
+}
+function showResultsPicker(){
+  const r = S.resRace; if (!r) return go('admin');
+  const L = S.res, left = S.ctx.drivers.filter(d => !L.includes(d.code));
+  $app.innerHTML = `<div class="back"><button class="iconbtn" data-go="admin" aria-label="Back">‹</button>
+      <div><h1 style="font-size:22px;margin:0">Enter result</h1><div class="sub">${esc(gpName(r.name))} · top 10 in finishing order</div></div></div>
+    <div class="list">${L.map((c, i) => { const d = driver(c); return `<div class="row"><span class="pos">P${i+1}</span>
+      <div class="grow"><div class="name">${esc(d.first)} ${esc(d.last)}</div><div class="meta">${sw(d.team)}${esc(d.team)}</div></div>
+      <button class="iconbtn del" data-rdel="${i}" aria-label="Remove ${esc(d.last)}">✕</button></div>`; }).join('') || '<p class="empty">Tap the winner first, then P2 and so on.</p>'}</div>
+    ${L.length < 10 ? `<h2>P${L.length + 1}</h2><div class="grid2">${left.map(d => `<button class="add" data-radd="${d.code}">${sw(d.team)}<b>${d.code}</b><span class="grow">${esc(d.last)}</span>+</button>`).join('')}</div>` : ''}
+    <div class="sticky"><button class="btn green" id="saveres" ${L.length === 10 ? '' : 'disabled'}>${L.length === 10 ? 'Save result for checking' : `${10 - L.length} more to add`}</button>
+      <p class="foot">Nothing counts until you confirm it on the next screen.</p></div>`;
+  $app.querySelectorAll('[data-radd]').forEach(b => b.onclick = () => { L.push(b.dataset.radd); showResultsPicker(); });
+  $app.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => { L.splice(+b.dataset.rdel, 1); showResultsPicker(); });
+  document.getElementById('saveres').onclick = async () => {
+    try { await rpc('set_results', {p_race_id: r.id, p_codes: L, p_source: 'manual'}); toast('Saved. Check it and confirm.'); go('admin'); }
+    catch(e){ toast(errText(e)); }
+  };
 }
 
 boot().catch(e => { console.error(e); $app.innerHTML = `<p class="empty">Couldn't connect. Check your signal and reload.</p>`; });

@@ -50,7 +50,17 @@ def table(rows, pre=False, sr=None):
         out.append({"rank_pos":rank,"player":n,"points":0 if pre else pts,"scoring_races":0 if pre else (sr or {}).get(n, 2),"is_me":n == "Anthony"})
     return out
 
-def run(name, state='open', season_status='active', mine=None, click=None, full=False):
+def overview(kind):
+    players = [{"id":f"p{i}","name":n,"base_position":i+1 if kind!='setup' else None,"link_active":i<11,"devices":1 if i<9 else 0,"last_claim":None}
+               for i,n in enumerate(sorted(NAMES) if kind=='setup' else NAMES)]
+    races = []
+    if kind == 'active':
+        res = ["VER","PIA","ANT","RUS","NOR","HAM","LEC","HAD","GAS","BEA"]
+        races = [{"id":"r24","round":24,"name":"Abu Dhabi","status":"results_pending","starts_at":"2027-12-12T13:00:00Z","deadline_at":"2027-12-09T21:00:00Z",
+                  "results":[{"pos":i+1,"code":c,"source":"jolpica"} for i,c in enumerate(res)],"fetch":{"status":"done","note":None,"at":None}}]
+    return {"season":2027,"status":"setup" if kind in ('setup','drawn') else 'active',"drawn":kind!='setup',"players":players,"races":races}
+
+def run(name, state='open', season_status='active', mine=None, click=None, full=False, admin=None, download=None):
     calls = []
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -67,7 +77,8 @@ def run(name, state='open', season_status='active', mine=None, click=None, full=
                     "get_race_board": board(state),
                     "get_my_preferences": [mine] if mine else [],
                     "get_standings": table(HOF, sr=REAL_SR) if '2026' in (route.request.post_data or '') else ([] if season_status == 'setup' else table(STANDINGS)),
-                    "save_preferences": [{"version":1,"submitted_at":iso(0)}]}.get(fn)
+                    "save_preferences": [{"version":1,"submitted_at":iso(0)}],
+                    "admin_overview": overview(admin) if admin else None}.get(fn)
             route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
         pg.route('https://hvmowagjznrgbkhwzcuy.supabase.co/**', api)
         session = {"access_token":"t","refresh_token":"r","token_type":"bearer","expires_in":3600,"expires_at":4102444800,
@@ -77,11 +88,21 @@ def run(name, state='open', season_status='active', mine=None, click=None, full=
         for c in (click or []):
             if isinstance(c, int): pg.wait_for_timeout(c)
             else: pg.click(c); pg.wait_for_timeout(250)
+        if download:
+            with pg.expect_download() as dl: pg.click(download)
+            dl.value.save_as(f'/home/claude/shots27/{name}-card.png')
         pg.screenshot(path=f'/home/claude/shots27/{name}.png', full_page=full)
         b.close()
     print(name, 'console:', logs or 'clean', '| calls:', [c[0] for c in calls if c[0].startswith('save')] or '')
     return calls
 
+def admin_shots():
+    run('09-admin-links', season_status='setup', state='upcoming', admin='setup', click=['[data-tab="more"]','[data-go="admin"]'])
+    run('10-admin-drawn', season_status='setup', state='upcoming', admin='drawn', click=['[data-tab="more"]','[data-go="admin"]'], download='#drawcard')
+    run('11-admin-confirm', admin='active', click=['[data-tab="more"]','[data-go="admin"]'], full=True)
+    run('12-admin-enter', admin='active', click=['[data-tab="more"]','[data-go="admin"]','[data-enter]']+[f'[data-rdel="{9-i}"]' for i in range(4)])
+
+if __name__ == '__main__' and len(sys.argv) > 1: admin_shots(); sys.exit()
 if __name__ == '__main__':
     run('01-home-open')
     run('02-picks-empty', click=['[data-go="picks"]'])
