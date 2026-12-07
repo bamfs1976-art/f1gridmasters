@@ -5338,6 +5338,26 @@
             },
             "activityLog": [
                 {
+                    "msg": "Manually entered result for ABU DHABI",
+                    "time": "17:57",
+                    "type": "good"
+                },
+                {
+                    "msg": "Admin unlocked",
+                    "time": "17:57",
+                    "type": "good"
+                },
+                {
+                    "msg": "Manually entered result for ABU DHABI",
+                    "time": "16:40",
+                    "type": "good"
+                },
+                {
+                    "msg": "Admin unlocked",
+                    "time": "16:39",
+                    "type": "good"
+                },
+                {
                     "msg": "Admin force-resolved draft for r24",
                     "time": "21:00",
                     "type": "warn"
@@ -5566,26 +5586,6 @@
                     "msg": "Admin unlocked",
                     "time": "20:27",
                     "type": "good"
-                },
-                {
-                    "msg": "Advanced to Race 19 (MEXICO CITY)",
-                    "time": "08:09",
-                    "type": "good"
-                },
-                {
-                    "msg": "Manually entered result for USA",
-                    "time": "08:07",
-                    "type": "good"
-                },
-                {
-                    "msg": "Admin unlocked",
-                    "time": "08:06",
-                    "type": "good"
-                },
-                {
-                    "msg": "Admin force-resolved draft for r19",
-                    "time": "21:10",
-                    "type": "warn"
                 }
             ],
             "predictions": {},
@@ -5853,6 +5853,18 @@
                     "8": "HAD",
                     "9": "LAW",
                     "10": "BOR"
+                },
+                "r24": {
+                    "1": "VER",
+                    "2": "PIA",
+                    "3": "ANT",
+                    "4": "RUS",
+                    "5": "NOR",
+                    "6": "HAM",
+                    "7": "LEC",
+                    "8": "HAD",
+                    "9": "GAS",
+                    "10": "BEA"
                 }
             },
             "notifEnabled": true,
@@ -5878,7 +5890,8 @@
                 "r20": true,
                 "r21": true,
                 "r22": true,
-                "r23": true
+                "r23": true,
+                "r24": true
             },
             "currentRaceIdx": 22,
             "draftDeadlines": {
@@ -6277,7 +6290,7 @@
                 }
             }
         },
-        "updated_at": "2026-12-03T21:00:49.032+00:00",
+        "updated_at": "2026-12-06T17:57:35.203+00:00",
         "version": 1
     }
 ]
