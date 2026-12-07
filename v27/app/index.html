@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Grid Masters</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg:#0b0d12; --card:#151922; --card2:#1c212c; --line:#262c39; --text:#f2f4f8; --muted:#9aa3b5;
+  --red:#d70a0a; --green:#2ecc71; --amber:#f5b83d; --blue:#4da3ff; --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+a{color:var(--blue);text-decoration:none}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.logo{background:var(--red);color:#fff;border-radius:10px;width:36px;height:36px;display:grid;place-items:center;font-size:15px;font-weight:900}
+.chip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;font-weight:600}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-size:26px;line-height:1.15;margin:4px 0 2px}
+h2{font-size:18px;margin:24px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+h2 a,h2 button{font-size:15px;font-weight:500;color:var(--blue)}
+.sub{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat{background:var(--card2);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:13px;color:var(--muted)}
+.amber{color:var(--amber)} .green{color:var(--green)}
+.notice{display:flex;gap:10px;border-radius:12px;padding:12px;margin:12px 0;border:1px solid}
+.notice.warn{background:#2a2414;border-color:#6b5320}
+.notice.ok{background:#12261b;border-color:#1f6b40}
+.notice.info{background:#141d2a;border-color:#284a73}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.btn{display:block;width:100%;padding:15px;border-radius:14px;font-weight:800;font-size:17px;text-align:center}
+.btn.red{background:var(--red);color:#fff}
+.btn.green{background:var(--green);color:#06210f}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn:disabled{background:var(--card2);color:var(--muted);cursor:default}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.me{background:#16233a;box-shadow:inset 3px 0 0 var(--blue)}
+.pos{width:26px;font-weight:800;text-align:center;flex:none}
+.pos.p1{color:var(--amber)}
+.grow{flex:1;min-width:0}
+.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.pts{font-weight:800;font-size:20px}
+.tick{font-size:13px;font-weight:700}
+.badge{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;background:var(--card2);flex:none}
+.badge.g1{background:#f5c542;color:#2a1f00}.badge.g2{background:#cfd5df;color:#1a1d22}.badge.g3{background:#d98a4e;color:#2a1400}
+.iconbtn{width:40px;height:44px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-size:16px;flex:none}
+.iconbtn:disabled{opacity:.3}
+.iconbtn.del{width:32px;background:none;color:var(--muted)}
+.safe{padding:8px 14px;font-size:14px;border-top:1px solid var(--line);background:#2a2414;color:var(--amber)}
+.safe.ok{background:#12261b;color:var(--green)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.add{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;min-height:52px}
+.add b{font-size:14px;width:36px}
+.add .grow{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;padding:9px;border-radius:9px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card2);color:var(--text)}
+.sticky{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 18%)}
+.foot{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#11141b;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs div{display:flex;max-width:560px;width:100%}
+nav.tabs button{flex:1;padding:10px 0 12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.tabs button.on{color:var(--text)}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button.on svg{color:var(--red)}
+.back{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;margin:10px 0}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#222838;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9;max-width:90%}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.trophy{font-size:40px;margin-bottom:6px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="empty">Loading…</p></div>
+<nav class="tabs hidden" id="tabs"><div>
+  <button data-tab="race"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Race</button>
+  <button data-tab="standings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>Standings</button>
+  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Hall of Fame</button>
+  <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+</div></nav>
+<script>
+'use strict';
+const SUPABASE_URL = 'https://hvmowagjznrgbkhwzcuy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_12_Uq6007YFsjBUbqERMvw_IhCbm7Uy'; // publishable key, safe in the browser
+const TZ = 'Europe/London';
+const POINTS = [10,9,8,7,6,5,4,3,2,1];
+const TEAM_COLOURS = {'Mercedes':'#27f4d2','McLaren':'#ff8000','Ferrari':'#e8002d','Red Bull':'#3671c6','Racing Bulls':'#6692ff',
+  'Aston Martin':'#229971','Alpine':'#ff87bc','Williams':'#64c4ff','Haas':'#b6babd','Audi':'#bb0a30','Cadillac':'#c9b37e'};
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+const S = {ctx:null, tab:'race', race:null, board:null, mine:null, draft:null, standings:null, hof:null};
+const $app = document.getElementById('app');
+
+// ---------- helpers ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (iso, opts) => new Intl.DateTimeFormat('en-GB', {timeZone:TZ, ...opts}).format(new Date(iso));
+const when = iso => fmt(iso, {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const dayTime = iso => fmt(iso, {weekday:'short', hour:'2-digit', minute:'2-digit'});
+function countdown(iso){
+  const ms = new Date(iso) - Date.now();
+  if (ms <= 0) return 'Closed';
+  const m = Math.floor(ms/60000), d = Math.floor(m/1440), h = Math.floor(m%1440/60);
+  return d ? `${d}d ${String(h).padStart(2,'0')}h` : h ? `${h}h ${String(m%60).padStart(2,'0')}m` : `${m%60}m`;
+}
+const GP = {'Bahrain':'Bahrain','Saudi Arabia':'Saudi Arabian','Australia':'Australian','Japan':'Japanese','China':'Chinese',
+  'Miami':'Miami','Canada':'Canadian','Monaco':'Monaco','Portugal':'Portuguese','Barcelona':'Barcelona-Catalunya','Britain':'British',
+  'Austria':'Austrian','Belgium':'Belgian','Hungary':'Hungarian','Netherlands':'Dutch','Italy':'Italian','Madrid':'Spanish',
+  'Azerbaijan':'Azerbaijan','Türkiye':'Turkish','Singapore':'Singapore','USA':'United States','Mexico City':'Mexico City',
+  'Sao Paulo':'São Paulo','Las Vegas':'Las Vegas','Qatar':'Qatar','Abu Dhabi':'Abu Dhabi'};
+const gpName = n => n.includes('(') ? n : `${GP[n] || n} Grand Prix`;
+const driver = code => S.ctx.drivers.find(d => d.code === code) || {code, first:'', last:code, team:''};
+const sw = team => `<i class="sw" style="background:${TEAM_COLOURS[team]||'#666'}"></i>`;
+const draftKey = () => `gm27-draft-${S.race?.id}`;
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role','status');
+  document.body.append(t); setTimeout(() => t.remove(), 3200);
+}
+async function rpc(name, args){
+  const {data, error} = await sb.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+const ERRORS = {picks_closed:'Picks are closed for this race.', not_in_season:'You are not in this season yet.',
+  duplicate_driver:'A driver appears twice in your list.', empty_list:'Add at least one driver first.',
+  stale_version:'Your picks changed on another device. Reload and check them.', link_invalid:'That link has expired or been replaced. Ask Anthony for a new one.'};
+const errText = e => { const k = Object.keys(ERRORS).find(k => (e.message||'').includes(k)); return k ? ERRORS[k] : 'Something went wrong. Try again.'; };
+
+// ---------- boot ----------
+async function boot(){
+  const token = new URLSearchParams(location.hash.slice(1)).get('claim');
+  let {data:{session}} = await sb.auth.getSession();
+  if (token){
+    history.replaceState(null, '', location.pathname);
+    try {
+      if (!session){ const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; }
+      const res = await rpc('claim_player_link', {p_token: token});
+      toast(`Welcome, ${res?.[0]?.display_name || 'player'}. This phone is now signed in.`);
+      session = (await sb.auth.getSession()).data.session;
+    } catch(e){ return renderWelcome(errText({message:'link_invalid'})); }
+  }
+  if (!session) return renderWelcome();
+  S.ctx = await rpc('get_app_context');
+  if (!S.ctx.me && !S.ctx.is_admin) return renderWelcome();
+  document.getElementById('tabs').classList.remove('hidden');
+  await go(S.tab);
+}
+
+function renderWelcome(problem){
+  document.getElementById('tabs').classList.add('hidden');
+  $app.innerHTML = `
+    <header class="top"><div class="brand"><span class="logo">GM</span>Grid Masters</div></header>
+    <div class="card">
+      <h1>Open your personal link</h1>
+      <p class="sub" style="margin-top:8px">Anthony sends each player a link on WhatsApp. Tap it on your phone and you're in. No password needed.</p>
+      ${problem ? `<div class="notice warn"><i class="dot" style="background:var(--amber)"></i><div>${esc(problem)}</div></div>` : ''}
+    </div>
+    <h2>Admin</h2>
+    <div class="card">
+      <label for="email" class="sub">Email</label>
+      <input id="email" class="input" type="email" autocomplete="email" placeholder="you@example.com">
+      <button class="btn ghost" id="sendlink">Email me a sign-in link</button>
+    </div>`;
+  document.getElementById('sendlink').onclick = async () => {
+    const email = document.getElementById('email').value.trim();
+    if (!email) return;
+    const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}});
+    toast(error ? 'Could not send the email. Try again shortly.' : 'Check your email for the sign-in link.');
+  };
+}
+
+// ---------- navigation ----------
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab);
+});
+async function go(tab){
+  S.tab = tab;
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    b.classList.toggle('on', b.dataset.tab === tab);
+    b.toggleAttribute('aria-current', b.dataset.tab === tab);
+  });
+  try {
+    if (tab === 'race') await showRace();
+    else if (tab === 'picks') showPicks();
+    else if (tab === 'standings') await showStandings();
+    else if (tab === 'history') await showHistory();
+    else showMore();
+  } catch(e){ console.error(e); $app.innerHTML = `<p class="empty">${esc(errText(e))}</p>`; }
+  window.scrollTo(0, 0);
+}
+function header(){
+  const me = S.ctx.me;
+  return `<header class="top"><div class="brand"><span class="logo">GM</span>Grid Masters</div>
+    ${me ? `<span class="chip"><span class="avatar">${esc(me.name[0])}</span>${esc(me.name)}</span>` : '<span class="chip">Admin</span>'}</header>`;
+}
+
+// ---------- race (home) ----------
+async function loadRace(){
+  const id = await rpc('get_current_race', {p_season: S.ctx.season});
+  S.race = null; S.board = null; S.mine = null;
+  if (!id) return;
+  S.board = await rpc('get_race_board', {p_race_id: id});
+  S.race = S.board.race;
+  if (S.ctx.me && S.ctx.in_season){
+    const m = await rpc('get_my_preferences', {p_race_id: id});
+    S.mine = m?.[0] || null;
+  }
+}
+async function showRace(){
+  await loadRace();
+  const [st] = await Promise.all([rpc('get_standings', {p_season: S.ctx.season})]);
+  S.standings = st;
+  if (!S.race) return $app.innerHTML = header() + `<div class="card"><p class="empty">The ${S.ctx.season} calendar isn't ready yet.</p></div>`;
+  const r = S.race, b = S.board, me = b.players.find(p => p.is_me);
+  const open = r.status === 'open', setup = S.ctx.season_status === 'setup';
+  let body = `<div class="card">
+    <div class="eyebrow">Round ${r.round} of 24</div>
+    <h1>${esc(gpName(r.name))}</h1>
+    <div class="sub">${esc(r.circuit)} · ${esc(when(r.starts_at))}</div>`;
+  if (setup){
+    body += `<div class="notice info"><i class="dot" style="background:var(--blue)"></i><div><b>Season starts soon</b><br>
+      <span class="sub">The pick order is drawn before round 1. Picks open after that and close ${esc(when(r.deadline_at))}.</span></div></div>`;
+  } else if (open){
+    const submitted = !!S.mine?.submitted_at;
+    body += `<div class="stats">
+      <div class="stat"><b class="amber">${countdown(r.deadline_at)}</b><span>Picks close ${esc(dayTime(r.deadline_at))}</span></div>
+      <div class="stat"><b>${me ? 'P' + me.slot : '–'}</b><span>Your pick slot</span></div>
+      <div class="stat"><b>${b.submitted_count}/${b.players.length}</b><span>Submitted</span></div></div>`;
+    if (me) body += submitted
+      ? `<div class="notice ok"><i class="dot" style="background:var(--green)"></i><div><b>Picks submitted</b><br><span class="sub">${S.mine.ranked_codes.length} drivers ranked. You can change them until the deadline.</span></div></div>
+         <button class="btn ghost" data-go="picks">Change my picks</button>`
+      : `<div class="notice warn"><i class="dot" style="background:var(--amber)"></i><div><b>You haven't submitted yet</b><br><span class="sub">Rank at least ${me.slot} drivers to be sure of one from slot P${me.slot}.</span></div></div>
+         <button class="btn red" data-go="picks">Make my picks</button>`;
+  } else {
+    body += `<div class="notice info"><i class="dot" style="background:var(--blue)"></i><div><b>${r.status === 'complete' ? 'Result confirmed' : 'Picks are in'}</b><br>
+      <span class="sub">${r.status === 'complete' ? 'Points are added to the standings.' : 'Points appear once the result is confirmed.'}</span></div></div>`;
+  }
+  body += `</div>`;
+
+  if (!setup){
+    body += `<h2>${open ? 'Pick order' : 'Picks'}</h2><div class="list">` + b.players.map(p => {
+      const d = p.driver ? driver(p.driver) : null;
+      const right = open ? `<span class="tick ${p.submitted ? 'green' : 'sub'}">${p.submitted ? '✓ In' : 'Waiting'}</span>`
+        : p.points != null ? `<span class="pts">+${p.points}</span>` : '';
+      const detail = d ? `${sw(d.team)}${esc(d.last)}${p.finish ? ` · P${p.finish}` : ''}${p.source === 'fallback' ? ' · auto pick' : p.choice ? ` · choice ${p.choice}` : ''}` : '';
+      return `<div class="row ${p.is_me ? 'me' : ''}"><span class="pos">P${p.slot}</span><div class="grow"><div class="name">${esc(p.is_me ? 'You' : p.player)}</div>${detail ? `<div class="meta">${detail}</div>` : ''}</div>${right}</div>`;
+    }).join('') + `</div>`;
+  }
+
+  body += `<h2>Standings ${st.length ? `<button data-go="standings">All ${st.length}</button>` : ''}</h2>` + standingsList(st.slice(0, 5), setup);
+  $app.innerHTML = header() + body;
+}
+function standingsList(rows, preseason){
+  if (!rows.length) return `<div class="list"><p class="empty">Players join when the pick order is drawn.</p></div>`;
+  return `<div class="list">` + rows.map(r => `<div class="row ${r.is_me ? 'me' : ''}">
+    <span class="pos ${r.rank_pos == 1 && !preseason ? 'p1' : ''}">${preseason ? '–' : r.rank_pos}</span>
+    <div class="grow"><div class="name">${esc(r.player)}</div>${r.scoring_races ? `<div class="meta">${r.scoring_races} scoring race${r.scoring_races == 1 ? '' : 's'}</div>` : ''}</div>
+    <span class="pts">${r.points}</span></div>`).join('') + `</div>`;
+}
+$app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+// ---------- picks ----------
+function showPicks(){
+  const r = S.race, me = S.board?.players.find(p => p.is_me);
+  if (!r || r.status !== 'open' || !me) return go('race');
+  if (!S.draft){
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(draftKey())); } catch(_){}
+    S.draft = saved || [...(S.mine?.ranked_codes || [])];
+  }
+  renderPicks(me.slot);
+}
+function renderPicks(slot){
+  const r = S.race, list = S.draft, left = S.ctx.drivers.filter(d => !list.includes(d.code));
+  const safe = list.length >= slot;
+  const rows = list.map((c, i) => {
+    const d = driver(c), n = i + 1;
+    return `<div class="row"><span class="badge ${n <= 3 ? 'g' + n : ''}">${n}</span>
+      <div class="grow"><div class="name">${esc(d.first)} ${esc(d.last)}</div><div class="meta">${sw(d.team)}${esc(d.team)}</div></div>
+      <button class="iconbtn" data-move="${i}" data-dir="-1" aria-label="Move ${esc(d.last)} up" ${i === 0 ? 'disabled' : ''}>▲</button>
+      <button class="iconbtn" data-move="${i}" data-dir="1" aria-label="Move ${esc(d.last)} down" ${i === list.length - 1 ? 'disabled' : ''}>▼</button>
+      <button class="iconbtn del" data-del="${i}" aria-label="Remove ${esc(d.last)}">✕</button></div>`
+      + (n === slot ? `<div class="safe ok">Safe line: you're sure of one of these ${slot}</div>` : '');
+  }).join('');
+  const need = slot - list.length;
+  $app.innerHTML = `
+    <div class="back"><button class="iconbtn" data-go="race" aria-label="Back">‹</button>
+      <div><h1 style="font-size:22px;margin:0">Your picks</h1><div class="sub">${esc(r.name)} · slot P${slot} · closes ${esc(dayTime(r.deadline_at))}</div></div></div>
+    <p class="sub" style="margin-bottom:12px">Up to ${slot - 1} players pick before you, so rank at least ${slot} drivers. Your highest-ranked driver still free is yours.</p>
+    <div class="list">${rows || '<p class="empty">Tap drivers below to add them in order.</p>'}
+      ${!safe && list.length ? `<div class="safe">Add ${need} more to reach the safe line</div>` : ''}</div>
+    <h2>Add drivers <span class="sub" style="font-size:14px">${left.length} left</span></h2>
+    <div class="grid2">${left.map(d => `<button class="add" data-add="${d.code}">${sw(d.team)}<b>${d.code}</b><span class="grow">${esc(d.last)}</span>+</button>`).join('')}</div>
+    <div class="sticky"><button class="btn green" id="submit" ${list.length ? '' : 'disabled'}>Submit ${list.length} pick${list.length === 1 ? '' : 's'}</button>
+      <p class="foot">You can change them until the deadline. If every driver you rank is taken, you get the highest-rated driver left.</p></div>`;
+  document.getElementById('submit').onclick = submitPicks;
+}
+function saveDraftLocal(){ try { localStorage.setItem(draftKey(), JSON.stringify(S.draft)); } catch(_){} }
+$app.addEventListener('click', e => {
+  const t = e.target.closest('[data-add],[data-move],[data-del]'); if (!t || S.tab !== 'picks') return;
+  const L = S.draft;
+  if (t.dataset.add) L.push(t.dataset.add);
+  else if (t.dataset.del) L.splice(+t.dataset.del, 1);
+  else { const i = +t.dataset.move, j = i + +t.dataset.dir; [L[i], L[j]] = [L[j], L[i]]; }
+  saveDraftLocal();
+  renderPicks(S.board.players.find(p => p.is_me).slot);
+});
+async function submitPicks(){
+  const btn = document.getElementById('submit'); btn.disabled = true; btn.textContent = 'Submitting…';
+  try {
+    // One write saves and submits together: there is no separate "save" step to forget.
+    await rpc('save_preferences', {p_race_id: S.race.id, p_codes: S.draft, p_submit: true, p_expected_version: S.mine?.version ?? null});
+    localStorage.removeItem(draftKey()); S.draft = null;
+    toast('Picks submitted.');
+    go('race');
+  } catch(e){ toast(errText(e)); btn.disabled = false; btn.textContent = `Submit ${S.draft.length} picks`; }
+}
+
+// ---------- standings and history ----------
+async function showStandings(){
+  S.standings = await rpc('get_standings', {p_season: S.ctx.season});
+  const pre = S.ctx.season_status === 'setup';
+  $app.innerHTML = header() + `<h1>${S.ctx.season} standings</h1><p class="sub" style="margin-bottom:12px">${pre ? 'The season hasn\'t started.' : 'Points: 10 for P1 down to 1 for P10.'}</p>` + standingsList(S.standings, pre);
+}
+async function showHistory(season){
+  const seasons = S.ctx.archived_seasons;
+  if (!seasons.length) return $app.innerHTML = header() + `<p class="empty">No finished seasons yet.</p>`;
+  season = season || seasons[0];
+  const rows = await rpc('get_standings', {p_season: season});
+  const champ = rows[0], spoon = rows[rows.length - 1];
+  $app.innerHTML = header() + `
+    ${seasons.length > 1 ? `<div class="seg">${seasons.map(s => `<button data-season="${s}" class="${s == season ? 'on' : ''}">${s}</button>`).join('')}</div>` : ''}
+    <div class="card" style="text-align:center"><div class="trophy">🏆</div><div class="eyebrow">${season} champion</div>
+      <h1>${esc(champ.player)}</h1><div class="sub">${champ.points} points</div></div>
+    <h2>Final table</h2>${standingsList(rows)}
+    <p class="foot" style="margin-top:12px">Wooden spoon: ${esc(spoon.player)} with ${spoon.points} points.</p>`;
+  $app.querySelectorAll('[data-season]').forEach(b => b.onclick = () => showHistory(+b.dataset.season));
+}
+function showMore(){
+  $app.innerHTML = header() + `<h1>More</h1>
+    <div class="list" style="margin-top:12px">
+      <div class="row"><div class="grow"><div class="name">How it works</div><div class="meta">Rank drivers before Thursday 21:00. Picks go in snake order, reversing each race. Miss the deadline and you get the lowest-rated driver left.</div></div></div>
+      ${S.ctx.is_admin ? `<div class="row"><div class="grow"><div class="name">Admin tools</div><div class="meta">Coming next: draw, player links and results.</div></div></div>` : ''}
+    </div>
+    <button class="btn ghost" style="margin-top:16px" id="signout">Sign out of this phone</button>`;
+  document.getElementById('signout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+}
+
+boot().catch(e => { console.error(e); $app.innerHTML = `<p class="empty">Couldn't connect. Check your signal and reload.</p>`; });
+</script>
+</body>
+</html>
