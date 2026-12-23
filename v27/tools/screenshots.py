@@ -12,7 +12,7 @@ DRIVERS = [("RUS","George","Russell","Mercedes"),("ANT","Kimi","Antonelli","Merc
  ("VER","Max","Verstappen","Red Bull"),("HAD","Isack","Hadjar","Red Bull"),("LAW","Liam","Lawson","Racing Bulls"),
  ("LIN","Arvid","Lindblad","Racing Bulls"),("ALO","Fernando","Alonso","Aston Martin"),("STR","Lance","Stroll","Aston Martin"),
  ("GAS","Pierre","Gasly","Alpine"),("COL","Franco","Colapinto","Alpine"),("ALB","Alexander","Albon","Williams"),
- ("SAI","Carlos","Sainz","Williams"),("BEA","Oliver","Bearman","Haas"),("CAM","Jak","Camara","Haas"),
+ ("SAI","Carlos","Sainz","Williams"),("BEA","Oliver","Bearman","Haas"),("CAM","Rafael","Camara","Haas"),
  ("HUL","Nico","Hulkenberg","Audi"),("BOR","Gabriel","Bortoleto","Audi"),("BOT","Valtteri","Bottas","Cadillac"),("PER","Sergio","Perez","Cadillac")]
 NAMES = ["Matthew","Lindsey","Kevin","Mark","Adam","Anthony","Darryl","Joe","Richard","Craig","Sean","Gareth","Rhys","John","Jon W","Rob"]
 SUB = {"Matthew","Lindsey","Kevin","Mark","Adam","Richard","Craig","Sean","Rhys"}
