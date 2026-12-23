@@ -83,7 +83,7 @@ nav.tabs button.on svg{color:var(--red)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#222838;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9;max-width:90%}
 .empty{text-align:center;padding:28px 12px;color:var(--muted)}
 .trophy{font-size:40px;margin-bottom:6px}
-.hidden{display:none}
+.hidden,nav.tabs.hidden{display:none}
 button.row{font:inherit;color:inherit}
 details summary{cursor:pointer}
 </style>
@@ -178,14 +178,10 @@ function renderWelcome(problem){
     <div class="card">
       <label for="email" class="sub">Email</label>
       <input id="email" class="input" type="email" autocomplete="email" placeholder="you@example.com">
-      <button class="btn ghost" id="sendlink">Email me a sign-in link</button>
+      <button class="btn ghost" id="sendlink">Email me a sign-in code</button>
+      ${CODE_BOX}
     </div>`;
-  document.getElementById('sendlink').onclick = async () => {
-    const email = document.getElementById('email').value.trim();
-    if (!email) return;
-    const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}});
-    toast(error ? 'Could not send the email. Try again shortly.' : 'Check your email for the sign-in link.');
-  };
+  wireAdminSignIn();
 }
 
 // ---------- navigation ----------
@@ -365,16 +361,34 @@ function showMore(){
     ${S.ctx.is_admin ? '' : `<details style="margin-top:16px"><summary class="sub">Admin sign-in</summary>
       <p class="sub" style="margin-top:8px">Signing in by email replaces this phone's player sign-in. Open your own player link again afterwards to be both.</p>
       <input id="email" class="input" type="email" autocomplete="email" placeholder="you@example.com">
-      <button class="btn ghost" id="sendlink">Email me a sign-in link</button></details>`}
+      <button class="btn ghost" id="sendlink">Email me a sign-in code</button>${CODE_BOX}</details>`}
     <button class="btn ghost" style="margin-top:16px" id="signout">Sign out of this phone</button>`;
   document.getElementById('signout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-  const send = document.getElementById('sendlink'); if (send) send.onclick = sendAdminLink;
+  if (document.getElementById('sendlink')) wireAdminSignIn();
 }
-async function sendAdminLink(){
-  const email = document.getElementById('email').value.trim();
-  if (!email) return;
-  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}});
-  toast(error ? 'Could not send the email. Try again shortly.' : 'Check your email for the sign-in link.');
+// Admin sign-in by email. The email carries a link and a code: the link signs in the
+// device that opens it; the code can be typed into any device, so the email can be
+// read on one device (a laptop) and used on another (an iPhone or its Home Screen app).
+const CODE_BOX = `<div id="codebox" class="hidden" style="margin-top:12px">
+  <label for="otp" class="sub">Code from the email</label>
+  <input id="otp" class="input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
+  <button class="btn red" id="verify">Sign in on this device</button></div>`;
+function wireAdminSignIn(){
+  document.getElementById('sendlink').onclick = async () => {
+    const email = document.getElementById('email').value.trim();
+    if (!email) return;
+    const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}});
+    if (error) return toast('Could not send the email. Wait a minute and try again.');
+    document.getElementById('codebox').classList.remove('hidden');
+    toast('Email sent. Type the code here, or tap the link on this device.');
+  };
+  document.getElementById('verify').onclick = async () => {
+    const email = document.getElementById('email').value.trim(), token = document.getElementById('otp').value.replace(/\s/g, '');
+    if (!email || !token) return;
+    const {error} = await sb.auth.verifyOtp({email, token, type:'email'});
+    if (error) return toast('That code didn\'t work. Check it, or send a new one.');
+    location.reload();
+  };
 }
 
 // ---------- admin ----------
