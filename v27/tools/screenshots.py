@@ -51,8 +51,9 @@ def table(rows, pre=False, sr=None):
     return out
 
 def overview(kind):
-    players = [{"id":f"p{i}","name":n,"base_position":i+1 if kind!='setup' else None,"link_active":i<11,"devices":1 if i<9 else 0,"last_claim":None}
-               for i,n in enumerate(sorted(NAMES) if kind=='setup' else NAMES)]
+    CONF = {"Anthony","Adam","Craig","John","Kevin","Mark","Matthew","Rhys","Richard","Rob"}
+    players = [{"id":f"p{i}","name":n,"base_position":i+1 if kind!='setup' else None,"entry":("confirmed" if n in CONF else "pending") if kind=='setup' else "confirmed",
+                "link_active":False,"devices":0,"last_claim":None} for i,n in enumerate(sorted(NAMES) if kind=='setup' else NAMES)]
     races = []
     if kind == 'active':
         res = ["VER","PIA","ANT","RUS","NOR","HAM","LEC","HAD","GAS","BEA"]

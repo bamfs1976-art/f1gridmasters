@@ -142,7 +142,7 @@ const ERRORS = {picks_closed:'Picks are closed for this race.', not_in_season:'Y
   duplicate_driver:'A driver appears twice in your list.', empty_list:'Add at least one driver first.',
   stale_version:'Your picks changed on another device. Reload and check them.', link_invalid:'That link has expired or been replaced. Ask Anthony for a new one.',
   not_admin:'Only the admin can do that.', draw_first:'Draw the pick order first.', nothing_to_confirm:'This result is already confirmed.',
-  need_top_10:'Add all ten finishers.', race_not_ready:'This race isn\'t ready for a result yet.', no_race_to_open:'There is no upcoming race to open.'};
+  need_top_10:'Add all ten finishers.', already_drawn:'The draw has happened, so the player list is fixed.', bad_name:'Enter a name of up to 30 characters.', race_not_ready:'This race isn\'t ready for a result yet.', no_race_to_open:'There is no upcoming race to open.'};
 const errText = e => { const k = Object.keys(ERRORS).find(k => (e.message||'').includes(k)); return k ? ERRORS[k] : 'Something went wrong. Try again.'; };
 
 // ---------- boot ----------
@@ -417,31 +417,55 @@ async function showAdmin(){
   }
 
   // Draw and start
+  if (setup && !o.drawn){
+    const n = k => o.players.filter(p => p.entry === k).length;
+    const LABEL = {confirmed:'✓ Playing', pending:'Waiting', out:'Out'}, NEXT = {pending:'confirmed', confirmed:'out', out:'pending'};
+    h += `<h2>1. Who's playing <span class="sub" style="font-size:14px">${n('confirmed')} in · ${n('pending')} waiting</span></h2>
+      <p class="sub" style="margin-bottom:10px">Tap a player to change: waiting, playing, out. Only players marked as playing are in the draw.</p>
+      <div class="list">` + o.players.map(p => `<div class="row"><div class="grow"><div class="name">${esc(p.name)}</div></div>
+        <button class="btn ${p.entry === 'confirmed' ? 'green' : 'ghost'}" style="width:auto;padding:10px 14px;font-size:15px" data-entry="${p.id}" data-next="${NEXT[p.entry]}">${LABEL[p.entry]}</button></div>`).join('') + `</div>
+      <div class="card" style="margin-top:10px"><label for="newname" class="sub">New player</label>
+        <input id="newname" class="input" maxlength="30" placeholder="Name as it should appear">
+        <button class="btn ghost" id="addplayer">Add and mark as playing</button></div>`;
+  }
+  const linkable = o.players.filter(p => p.entry !== 'out');
   if (setup){
-    h += `<h2>1. Player links</h2><p class="sub" style="margin-bottom:10px">${linked} of ${o.players.length} players have opened their link. Send each player their own link on WhatsApp.</p>`;
+    h += `<h2>${o.drawn ? '1' : '2'}. Player links</h2><p class="sub" style="margin-bottom:10px">${linked} of ${linkable.length} players have opened their link. Send each player their own link on WhatsApp.</p>`;
   } else {
     h += `<h2>Player links <span class="sub" style="font-size:14px">${linked}/${o.players.length} opened</span></h2>`;
   }
-  h += `<div class="list">` + o.players.map(p => `<div class="row">
+  h += `<div class="list">` + linkable.map(p => `<div class="row">
       ${o.drawn ? `<span class="pos">P${p.base_position}</span>` : ''}
       <div class="grow"><div class="name">${esc(p.name)}</div><div class="meta">${p.devices ? `<span class="green">✓ Opened</span>` : p.link_active ? 'Link sent, not opened' : 'No link yet'}</div></div>
       <button class="btn ghost" style="width:auto;padding:10px 14px;font-size:15px" data-link="${p.id}" data-name="${esc(p.name)}">${p.link_active ? 'New link' : 'Create link'}</button></div>`).join('') + `</div>
     <p class="foot">A new link signs the player out of their old one. Use it if a link is lost or shared by mistake.</p>`;
 
   if (setup){
-    h += `<h2>2. Draw the pick order</h2>`;
+    const conf = o.players.filter(p => p.entry === 'confirmed').length, wait = o.players.filter(p => p.entry === 'pending').length;
+    h += `<h2>${o.drawn ? '2' : '3'}. Draw the pick order</h2>`;
     h += o.drawn
       ? `<p class="sub" style="margin-bottom:10px">Drawn. Round 1 uses this order, then it snakes: the order reverses every race.</p>
          <button class="btn ghost" id="drawcard">Share the draw card</button>
          <h2>3. Open round 1 for picks</h2>
          <p class="sub" style="margin-bottom:10px">Players can pick as soon as you do this.</p>
          <button class="btn red" id="start">Open round 1</button>`
-      : `<p class="sub" style="margin-bottom:10px">A random draw of all ${o.players.length} players. It can only be done once.</p>
-         <button class="btn red" id="draw">Draw the pick order</button>`;
+      : `<p class="sub" style="margin-bottom:10px">A random draw of the ${conf} players marked as playing. It can only be done once, and nobody can be added after it.</p>
+         ${wait ? `<div class="notice warn"><i class="dot" style="background:var(--amber)"></i><div><b>${wait} still waiting</b><br><span class="sub">Mark them as playing or out before you draw.</span></div></div>` : ''}
+         <button class="btn red" id="draw" ${wait || conf < 2 ? 'disabled' : ''}>Draw the pick order</button>`;
   }
   $app.innerHTML = h;
 
   $app.querySelectorAll('[data-link]').forEach(b => b.onclick = () => issueLink(b));
+  $app.querySelectorAll('[data-entry]').forEach(b => b.onclick = async () => {
+    try { await rpc('admin_set_entry', {p_season: S.ctx.season, p_player_id: b.dataset.entry, p_status: b.dataset.next}); showAdmin(); }
+    catch(e){ toast(errText(e)); }
+  });
+  const add = document.getElementById('addplayer');
+  if (add) add.onclick = async () => {
+    const name = document.getElementById('newname').value.trim(); if (!name) return;
+    try { await rpc('admin_add_player', {p_season: S.ctx.season, p_name: name}); toast(`${name} added.`); showAdmin(); }
+    catch(e){ toast(errText(e)); }
+  };
   $app.querySelectorAll('[data-enter]').forEach(b => b.onclick = () => { S.resRace = o.races.find(r => r.id === b.dataset.enter); S.res = (S.resRace.results || []).map(x => x.code); go('results'); });
   $app.querySelectorAll('[data-confirm]').forEach(b => b.onclick = async () => {
     if (!armed(b, 'Tap again to confirm')) return;
