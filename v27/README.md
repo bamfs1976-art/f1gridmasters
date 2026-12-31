@@ -10,7 +10,7 @@ or its Supabase project (`knodunjnsxelmpziupwk`).
 
 | Decision | Choice |
 | --- | --- |
-| Pick rotation | Snake: draft order reverses each race |
+| Pick order | Random draw before round 1. Then everyone moves up one place each race and the first picker goes to the back, as in 2026. Anthony calls this the snake. It does not reverse. |
 | No submission | Lowest-rated driver still free, after everyone else has picked (current form rating) |
 | Short list, all taken | Highest-rated driver still free, at the player's own turn |
 | Predictions | Dropped |
@@ -39,5 +39,5 @@ one big clear number, plain sentence headings, detail one tap down.
   light in More.
 - `python3 v27/tools/screenshots.py` renders every screen with sample data and
   reports sideways scroll, text under 13px, targets under 44px and contrast under 4.5:1.
-- Known gap: nothing fills `driver_form` yet, so the auto pick in `resolve_race`
-  falls back to alphabetical order. Needs fixing before round 1.
+- Auto picks use `driver_form`, filled as each race is resolved (migration 020):
+  average points over the last five races, ties split by points over the last 24.
