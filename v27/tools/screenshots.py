@@ -73,7 +73,7 @@ def feed(state, setup):
         cal.append({"id":f"r{r}","round":r,"name":n,"circuit":n,"starts_at":STARTS[i].replace(' ','T') + ':00Z',
             "deadline_at":thursday(STARTS[i]),
             "status":'complete' if done else ('open' if r == 3 and not setup else 'upcoming'),"provisional":n == "Türkiye","time_confirmed":False,
-            "my_slot":None if setup else (6 if r % 2 else 11),"my_driver":m and m[0],"my_finish":m and m[1],"my_points":m and m[2]})
+            "my_slot":None if setup else (6 - r + 3 - 1) % 16 + 1,"my_driver":m and m[0],"my_finish":m and m[1],"my_points":m and m[2]})
     last = {"VER":[1,2,1,4,1],"ANT":[3,5,4,1,3],"NOR":[5,1,2,5,5],"PIA":[None,6,3,3,2],"RUS":[6,4,9,2,4],"HAM":[2,9,7,6,6],"LEC":[4,8,10,7,7],
             "HAD":[9,3,None,8,8],"LAW":[7,7,None,9,None],"GAS":[None,None,5,None,9]}
     form = [{"code":c,"finishes":last.get(c,[None]*5),"average":round(sum(11-f for f in last.get(c,[]) if f)/5,1)} for c,*_ in DRIVERS]
