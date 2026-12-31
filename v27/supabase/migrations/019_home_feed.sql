@@ -1,4 +1,4 @@
--- Migration 019_home_feed: one read for the "everything in one place" Home.
+-- Migration 019_home_feed, applied to f1gridmasters-2027 on 31 Dec 2026: one read for the "everything in one place" Home.
 -- Read only. Returns nothing unless the caller has a player link or is the admin.
 --   calendar: every race, with the caller's own pick slot, driver and points
 --   form:     each driver's average points over the last five confirmed races,
