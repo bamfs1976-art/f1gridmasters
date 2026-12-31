@@ -1,4 +1,4 @@
--- Migration 020_driver_form_ratings (rehearsed and rolled back 31 Dec 2026, not yet applied): fill driver_form, which nothing did before, so
+-- Migration 020_driver_form_ratings (applied to f1gridmasters-2027 on 31 Dec 2026): fill driver_form, which nothing did before, so
 -- the auto pick in resolve_race fell back to alphabetical order.
 -- Rating = average points over the last five confirmed races (the number Home shows).
 -- Ties are split by total points over the last 24 confirmed races, scaled so it can

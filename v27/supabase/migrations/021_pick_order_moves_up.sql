@@ -1,4 +1,4 @@
--- Migration 021_pick_order_moves_up (tested and rolled back 31 Dec 2026, not yet applied).
+-- Migration 021_pick_order_moves_up (applied to f1gridmasters-2027 on 31 Dec 2026).
 -- Corrects the pick order. After the random draw, everyone moves up one place each
 -- race and the player who picked first goes to the back, as in 2026. Migration 004
 -- wrongly reversed the whole order every race.
