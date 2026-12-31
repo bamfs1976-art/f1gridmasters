@@ -433,8 +433,8 @@ const RULES = `<ul class="rules"><li>Rank the drivers you want before Thursday 2
   <li>Players pick in grid order. You get your highest-ranked driver who is still free.</li>
   <li>The order is drawn at random before round 1. After that, everyone moves up one place each race and whoever picked first goes to the back.</li>
   <li>A win scores 10 points, 2nd scores 9, down to 1 point for 10th. Sprints don't count.</li>
-  <li>If everyone you ranked is taken, you get the highest-rated driver left.</li>
-  <li>If you don't send any picks, you get the lowest-rated driver left.</li></ul>`;
+  <li>If everyone you ranked is taken, you get the best-rated driver left when your turn comes.</li>
+  <li>If you don't send any picks, you lose your place in the order. You go after everyone else and get the bottom-rated driver nobody has.</li></ul>`;
 
 // Keep the clock honest, and refresh Home when a player comes back to the app.
 setInterval(() => document.querySelectorAll('[data-clock]').forEach(el => {
