@@ -25,3 +25,19 @@ or its Supabase project (`knodunjnsxelmpziupwk`).
 
 - Every table has RLS on and no direct grants. All writes go through RPCs.
 - Migrations live in `supabase/migrations`, numbered, one concern each.
+
+## App screens (31 Dec 2026)
+
+The player app follows Gameweek Edge's Home: a picture first (the starting grid),
+one big clear number, plain sentence headings, detail one tap down.
+
+- Tabs: Home, My picks, Table (with past seasons), Races, More.
+- Home needs migration 019 (`get_home_feed`) for driver form, coming races and
+  confirmed players. Without it those sections stay hidden and the rest works.
+- Cars are a plain drawing in team colours. No F1 logos, photos or real liveries.
+- Red is for actions, teal is for you, amber is for "do this". Dark by default,
+  light in More.
+- `python3 v27/tools/screenshots.py` renders every screen with sample data and
+  reports sideways scroll, text under 13px, targets under 44px and contrast under 4.5:1.
+- Known gap: nothing fills `driver_form` yet, so the auto pick in `resolve_race`
+  falls back to alphabetical order. Needs fixing before round 1.

@@ -2,7 +2,9 @@
 import json, sys, time
 from playwright.sync_api import sync_playwright
 
-APP = '/home/claude/f1gridmasters/v27/app/index.html'
+import mimetypes, os
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
+SITE = 'https://gm.test'
 UMD = open('/home/claude/shots27/node_modules/@supabase/supabase-js/dist/umd/supabase.js').read()
 now = time.time()
 iso = lambda secs: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now + secs))
@@ -50,6 +52,34 @@ def table(rows, pre=False, sr=None):
         out.append({"rank_pos":rank,"player":n,"points":0 if pre else pts,"scoring_races":0 if pre else (sr or {}).get(n, 2),"is_me":n == "Anthony"})
     return out
 
+CAL = ["Bahrain","Saudi Arabia","Australia","Japan","China","Miami","Canada","Monaco","Portugal","Britain","Austria","Belgium",
+       "Hungary","Italy","Madrid","Azerbaijan","Türkiye","Singapore","USA","Mexico City","Sao Paulo","Las Vegas","Qatar","Abu Dhabi"]
+STARTS = ['2027-03-14 15:00', '2027-03-21 17:00', '2027-04-04 04:00', '2027-04-11 05:00', '2027-04-18 07:00', '2027-05-02 20:00', '2027-05-23 18:00', '2027-06-06 13:00', '2027-06-20 13:00', '2027-07-04 14:00', '2027-07-11 13:00', '2027-07-25 13:00', '2027-08-01 13:00', '2027-09-05 13:00', '2027-09-12 13:00', '2027-09-26 11:00', '2027-10-03 12:00', '2027-10-10 12:00', '2027-10-24 19:00', '2027-10-31 20:00', '2027-11-07 17:00', '2027-11-21 04:00', '2027-12-05 16:00', '2027-12-12 13:00']
+def thursday(start):
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    d = datetime.fromisoformat(start).replace(tzinfo=timezone.utc).astimezone(ZoneInfo('Europe/London'))
+    d = (d - timedelta(days=(d.isoweekday() - 4) % 7)).replace(hour=21, minute=0)
+    return d.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+def feed(state, setup):
+    """Sample data for the one-page Home (migration 019)."""
+    mine = {1:("NOR",4,7), 2:("HAM",2,9)}
+    cal = []
+    for i, n in enumerate(CAL):
+        r = i + 1
+        done = not setup and r < 3 or (r == 3 and state == 'complete' and not setup)
+        m = mine.get(r) if done else None
+        if done and r == 3: m = ("HAM",5,6)
+        cal.append({"id":f"r{r}","round":r,"name":n,"circuit":n,"starts_at":STARTS[i].replace(' ','T') + ':00Z',
+            "deadline_at":thursday(STARTS[i]),
+            "status":'complete' if done else ('open' if r == 3 and not setup else 'upcoming'),"provisional":n == "Türkiye","time_confirmed":False,
+            "my_slot":None if setup else (6 if r % 2 else 11),"my_driver":m and m[0],"my_finish":m and m[1],"my_points":m and m[2]})
+    last = {"VER":[1,2,1,4,1],"ANT":[3,5,4,1,3],"NOR":[5,1,2,5,5],"PIA":[None,6,3,3,2],"RUS":[6,4,9,2,4],"HAM":[2,9,7,6,6],"LEC":[4,8,10,7,7],
+            "HAD":[9,3,None,8,8],"LAW":[7,7,None,9,None],"GAS":[None,None,5,None,9]}
+    form = [{"code":c,"finishes":last.get(c,[None]*5),"average":round(sum(11-f for f in last.get(c,[]) if f)/5,1)} for c,*_ in DRIVERS]
+    form.sort(key=lambda f: (-f["average"], f["code"]))
+    return {"calendar":cal,"form":form,"entrants":["Adam","Anthony","Craig","Joe","John","Kevin","Mark","Matthew","Rhys","Richard","Rob","Sean"] if setup else []}
+
 def overview(kind):
     CONF = {"Anthony","Adam","Craig","John","Kevin","Mark","Matthew","Rhys","Richard","Rob"}
     players = [{"id":f"p{i}","name":n,"base_position":i+1 if kind!='setup' else None,"entry":("confirmed" if n in CONF else "pending") if kind=='setup' else "confirmed",
@@ -61,15 +91,43 @@ def overview(kind):
                   "results":[{"pos":i+1,"code":c,"source":"jolpica"} for i,c in enumerate(res)],"fetch":{"status":"done","note":None,"at":None}}]
     return {"season":2027,"status":"setup" if kind in ('setup','drawn') else 'active',"drawn":kind!='setup',"players":players,"races":races}
 
-def run(name, state='open', season_status='active', mine=None, click=None, full=False, admin=None, download=None):
+# Page-level checks: sideways scroll, text under 13px, targets under 44px, contrast under 4.5:1.
+CHECK = """() => {
+  const out = new Set(), doc = document.documentElement;
+  if (doc.scrollWidth > doc.clientWidth) out.add('scrolls sideways ' + doc.scrollWidth);
+  const rgb = c => { const m = c.match(/[\\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; };
+  const over = (a, b) => [0,1,2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = c => { const f = c.slice(0,3).map(v => (v/=255) <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4); return .2126*f[0]+.7152*f[1]+.0722*f[2]; };
+  const bg = el => { const st = []; for (let e = el; e; e = e.parentElement){ const c = rgb(getComputedStyle(e).backgroundColor); if (c[3]) st.push(c); if (c[3] === 1) break; }
+    return st.reverse().reduce((b, c) => over(c, b), [0,0,0,1]); };
+  for (const el of document.querySelectorAll('body *')){
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (!r.width || s.visibility === 'hidden' || el.closest('.vh,svg,script')) continue;
+    if (el.matches('button,summary,input') && (r.height < 43.5 || r.width < 43.5)) out.add('small target ' + el.textContent.trim().slice(0,24) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+    if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (parseFloat(s.fontSize) < 13) out.add('small text ' + el.textContent.trim().slice(0,24));
+    if (el.scrollWidth > el.clientWidth + 1 && s.overflow === 'hidden') out.add('cut text ' + el.textContent.trim().slice(0,24));
+    if (el.disabled) continue;
+    const b = bg(el), a = lum(over(rgb(s.color), b)), c = lum(b), k = (Math.max(a,c)+.05)/(Math.min(a,c)+.05);
+    if (k < 4.5) out.add('contrast ' + k.toFixed(2) + ' ' + el.textContent.trim().slice(0,24));
+  }
+  return [...out];
+}"""
+
+def run(name, state='open', season_status='active', mine=None, click=None, full=False, admin=None, download=None, theme='dark', width=390, no_feed=False):
     calls = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_page(viewport={"width":390,"height":844}, device_scale_factor=2)
+        pg = b.new_page(viewport={"width":width,"height":844}, device_scale_factor=2)
         logs = []
         pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}') if m.type in ('error','warning') else None)
         pg.on('pageerror', lambda e: logs.append(f'pageerror: {e}'))
         pg.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(body=UMD, content_type='application/javascript'))
+        def site(route):
+            path = os.path.join(ROOT, route.request.url[len(SITE):].split('?')[0].lstrip('/') or 'index.html')
+            if not os.path.exists(path): return route.fulfill(status=404)
+            route.fulfill(body=open(path, 'rb').read(), content_type=mimetypes.guess_type(path)[0] or 'font/woff2')
+        pg.route(SITE + '/**', site)
         def api(route):
             url = route.request.url; fn = url.split('/rpc/')[-1].split('?')[0]
             calls.append((fn, route.request.post_data))
@@ -80,38 +138,53 @@ def run(name, state='open', season_status='active', mine=None, click=None, full=
                     "get_standings": table(HOF, sr=REAL_SR) if '2026' in (route.request.post_data or '') else ([] if season_status == 'setup' else table(STANDINGS)),
                     "save_preferences": [{"version":1,"submitted_at":iso(0)}],
                     "admin_overview": overview(admin) if admin else None}.get(fn)
+            if fn == 'get_home_feed':
+                if no_feed: return route.fulfill(status=404, content_type='application/json', body='{"code":"PGRST202","message":"no function"}')
+                data = feed(state, season_status == 'setup')
+            if fn == 'get_race_board' and season_status == 'setup': data = {**board('upcoming'), "players": []}
             route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
         pg.route('https://hvmowagjznrgbkhwzcuy.supabase.co/**', api)
         session = {"access_token":"t","refresh_token":"r","token_type":"bearer","expires_in":3600,"expires_at":4102444800,
                    "user":{"id":"u","aud":"authenticated","role":"authenticated","is_anonymous":True}}
         pg.add_init_script(f"localStorage.setItem('sb-hvmowagjznrgbkhwzcuy-auth-token', {json.dumps(json.dumps(session))})")
-        pg.clock.set_fixed_time('2027-03-31T16:50:00Z' if state != 'upcoming' else '2026-12-20T12:00:00Z'); pg.goto('file://' + APP); pg.wait_for_timeout(900)
+        pg.add_init_script(f"localStorage.setItem('gm27-theme', '{theme}')")
+        pg.clock.set_fixed_time('2027-03-31T16:50:00Z' if state != 'upcoming' else '2026-12-20T12:00:00Z'); pg.goto(SITE + '/'); pg.wait_for_timeout(900)
         for c in (click or []):
             if isinstance(c, int): pg.wait_for_timeout(c)
             else: pg.click(c); pg.wait_for_timeout(250)
+        problems = pg.evaluate(CHECK)
         if download:
             with pg.expect_download() as dl: pg.click(download)
             dl.value.save_as(f'/home/claude/shots27/{name}-card.png')
         pg.screenshot(path=f'/home/claude/shots27/{name}.png', full_page=full)
         b.close()
-    print(name, 'console:', logs or 'clean', '| calls:', [c[0] for c in calls if c[0].startswith('save')] or '')
+    print(name, 'console:', logs or 'clean', '| layout:', problems or 'clean', '| calls:', [c[0] for c in calls if c[0].startswith('save')] or '')
     return calls
 
-def admin_shots():
-    run('09-admin-links', season_status='setup', state='upcoming', admin='setup', click=['[data-tab="more"]','[data-go="admin"]'])
-    run('10-admin-drawn', season_status='setup', state='upcoming', admin='drawn', click=['[data-tab="more"]','[data-go="admin"]'], download='#drawcard')
-    run('11-admin-confirm', admin='active', click=['[data-tab="more"]','[data-go="admin"]'], full=True)
-    run('12-admin-enter', admin='active', click=['[data-tab="more"]','[data-go="admin"]','[data-enter]']+[f'[data-rdel="{9-i}"]' for i in range(4)])
+MINE = {"ranked_codes":["RUS","ANT","NOR","PIA","VER","LEC"],"submitted_at":iso(-60),"version":1}
+def admin_shots(theme='dark'):
+    to_admin = ['[data-tab="more"]','[data-go="admin"]']
+    run('09-admin-links', season_status='setup', state='upcoming', admin='setup', theme=theme, click=to_admin, full=True)
+    run('10-admin-drawn', season_status='setup', state='upcoming', admin='drawn', theme=theme, click=to_admin, download='#drawcard')
+    run('11-admin-confirm', admin='active', theme=theme, click=to_admin, full=True)
+    run('12-admin-enter', admin='active', theme=theme, click=to_admin + ['[data-enter]'] + [f'[data-rdel="{9-i}"]' for i in range(4)])
 
-if __name__ == '__main__' and len(sys.argv) > 1: admin_shots(); sys.exit()
+def player_shots(tag='', **kw):
+    run('01-home-open' + tag, full=True, **kw)
+    run('02-picks-empty' + tag, click=['[data-tab="picks"]'], full=True, **kw)
+    run('03-picks-ranked' + tag, click=['[data-tab="picks"]','[data-start="form"]','[data-move="2"][data-dir="-1"]','[data-add="LEC"]'], full=True, **kw)
+    calls = run('04-submitted' + tag, mine=MINE, click=['[data-tab="picks"]','[data-del="5"]','[data-add="HAM"]','#submit',800], full=True, **kw)
+    sent = [json.loads(c[1])['p_codes'] for c in calls if c[0] == 'save_preferences']
+    assert sent == [["RUS","ANT","NOR","PIA","VER","HAM"]], sent
+    run('05-revealed' + tag, state='complete', full=True, **kw)
+    run('06-standings' + tag, click=['[data-tab="standings"]'], full=True, **kw)
+    run('07-past-season' + tag, click=['[data-tab="standings"]','[data-season="2026"]'], full=True, **kw)
+    run('08-preseason' + tag, season_status='setup', state='upcoming', full=True, **kw)
+    run('13-races' + tag, click=['[data-tab="races"]'], full=True, **kw)
+    run('14-more' + tag, click=['[data-tab="more"]'], full=True, **kw)
+
 if __name__ == '__main__':
-    run('01-home-open')
-    run('02-picks-empty', click=['[data-go="picks"]'])
-    calls = run('03-picks-ranked', click=['[data-go="picks"]'] + [f'[data-add="{c}"]' for c in ["RUS","NOR","ANT","PIA","VER","LEC"]]
-                + ['[data-move="2"][data-dir="-1"]'])
-    run('04-submitted', mine={"ranked_codes":["RUS","ANT","NOR","PIA","VER","LEC"],"submitted_at":iso(-60),"version":1},
-        click=['[data-go="picks"]'] + [f'[data-add="{c}"]' for c in []] + ['#submit', 800])
-    run('05-revealed', state='complete')
-    run('06-standings', click=['[data-tab="standings"]'])
-    run('07-hall-of-fame', click=['[data-tab="history"]'])
-    run('08-preseason', season_status='setup', state='upcoming')
+    player_shots(); player_shots('-light', theme='light'); player_shots('-320', width=320)
+    run('15-no-feed', no_feed=True, full=True)
+    run('16-back-button', click=['[data-tab="races"]','li [data-go="race"]'], full=True)
+    admin_shots(); admin_shots('light')
