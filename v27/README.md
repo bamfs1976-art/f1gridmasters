@@ -10,7 +10,7 @@ or its Supabase project (`knodunjnsxelmpziupwk`).
 
 | Decision | Choice |
 | --- | --- |
-| Pick rotation | Snake: draft order reverses each race |
+| Pick order | Random draw before round 1. Then everyone moves up one place each race and the first picker goes to the back, as in 2026. Anthony calls this the snake. It does not reverse. |
 | No submission | Lowest-rated driver still free, after everyone else has picked (current form rating) |
 | Short list, all taken | Highest-rated driver still free, at the player's own turn |
 | Predictions | Dropped |

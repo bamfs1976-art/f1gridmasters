@@ -431,7 +431,7 @@ function nextCard(){
 }
 const RULES = `<ul class="rules"><li>Rank the drivers you want before Thursday 21:00, UK time.</li>
   <li>Players pick in grid order. You get your highest-ranked driver who is still free.</li>
-  <li>The order reverses every race, so first pick this time means last pick next time.</li>
+  <li>The order is drawn at random before round 1. After that, everyone moves up one place each race and whoever picked first goes to the back.</li>
   <li>A win scores 10 points, 2nd scores 9, down to 1 point for 10th. Sprints don't count.</li>
   <li>If everyone you ranked is taken, you get the highest-rated driver left.</li>
   <li>If you don't send any picks, you get the lowest-rated driver left.</li></ul>`;
@@ -665,7 +665,7 @@ async function showAdmin(){
     const conf = o.players.filter(p => p.entry === 'confirmed').length, wait = o.players.filter(p => p.entry === 'pending').length;
     h += `<h2>${o.drawn ? '2' : '3'}. Draw the pick order</h2>`;
     h += o.drawn
-      ? `<p class="sub" style="margin-bottom:10px">Drawn. Round 1 uses this order, then it snakes: the order reverses every race.</p>
+      ? `<p class="sub" style="margin-bottom:10px">Drawn. Round 1 uses this order. After that, everyone moves up one place each race and whoever picked first goes to the back.</p>
          <button class="btn ghost" id="drawcard">Share the draw card</button>
          <h2>3. Open round 1 for picks</h2>
          <p class="sub" style="margin-bottom:10px">Players can pick as soon as you do this.</p>
@@ -726,7 +726,7 @@ function shareDrawCard(){
   g.fillStyle = '#d70a0a'; g.fillRect(0, 0, W, 14);
   g.fillStyle = '#d3d9e0'; g.font = `700 30px ${F}`; g.fillText(`Grid Masters ${o.season}`, 80, 120);
   g.fillStyle = '#ffffff'; g.font = `800 72px ${F}`; g.fillText('The draw', 80, 200);
-  g.fillStyle = '#d3d9e0'; g.font = `400 32px ${F}`; g.fillText('Round 1 pick order. It reverses every race.', 80, 255);
+  g.fillStyle = '#d3d9e0'; g.font = `400 32px ${F}`; g.fillText('Round 1 pick order. Everyone moves up one place each race.', 80, 255);
   o.players.forEach((p, i) => {
     const col = i < 8 ? 0 : 1, row = i % 8, x = 80 + col * 470, y = 330 + row * 110;
     g.fillStyle = '#343a43'; g.beginPath(); g.roundRect(x, y, 440, 90, 8); g.fill();
