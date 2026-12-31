@@ -3,98 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="robots" content="noindex">
 <title>Grid Masters</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+// Set the theme before first paint so neither theme flashes. Dark unless the player chose otherwise.
+function setTheme(){
+  var t = 'dark'; try { t = localStorage.getItem('gm27-theme') || 'dark'; } catch(_){}
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f4f6f8' : '#0a0c0f';
+}
+setTheme();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
+/* Grid Masters 2027. One look, shared with Gameweek Edge's Home: a picture first,
+   one big clear number, plain sentence headings, detail one tap down, no boxes
+   inside boxes. Text is 13px or larger and every target is at least 44px.
+   Red is for actions, teal is for you, green is for done, amber is for "do this". */
+@font-face{font-family:Inter;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{
-  --bg:#0b0d12; --card:#151922; --card2:#1c212c; --line:#262c39; --text:#f2f4f8; --muted:#9aa3b5;
-  --red:#d70a0a; --green:#2ecc71; --amber:#f5b83d; --blue:#4da3ff; --radius:16px;
+  color-scheme:dark;
+  --bg:#0a0c0f; --surface:#111418; --surface-3:#1a2026; --line:#20262d; --text:#e8ecf1; --muted:#aab3be;
+  --red:#d70a0a; --teal:#4cc9c2; --teal-soft:#10282a; --green:#00d26a; --amber:#f5a524; --amber-soft:#2a2110;
+  --r:6px;
+  /* The track is the same in both themes, so its ink is fixed. */
+  --tar:#262b32; --tar-2:#2b3038;
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f6f8; --surface:#fff; --surface-3:#e9edf1; --line:#dfe4e9; --text:#10171e; --muted:#4a5763;
+  --red:#c40909; --teal:#0f6664; --teal-soft:#e2f1f0; --green:#0f6d3d; --amber:#85530f; --amber-soft:#fbf1df;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;-webkit-font-smoothing:antialiased}
-body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-a{color:var(--blue);text-decoration:none}
-.wrap{max-width:560px;margin:0 auto;padding:16px}
-header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
-.logo{background:var(--red);color:#fff;border-radius:10px;width:36px;height:36px;display:grid;place-items:center;font-size:15px;font-weight:900}
-.chip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;font-weight:600}
-.avatar{width:28px;height:28px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
-.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
-h1{font-size:26px;line-height:1.15;margin:4px 0 2px}
-h2{font-size:18px;margin:24px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
-h2 a,h2 button{font-size:15px;font-weight:500;color:var(--blue)}
-.sub{color:var(--muted)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-.stat{background:var(--card2);border-radius:12px;padding:10px}
-.stat b{display:block;font-size:22px}
-.stat span{font-size:13px;color:var(--muted)}
-.amber{color:var(--amber)} .green{color:var(--green)}
-.notice{display:flex;gap:10px;border-radius:12px;padding:12px;margin:12px 0;border:1px solid}
-.notice.warn{background:#2a2414;border-color:#6b5320}
-.notice.ok{background:#12261b;border-color:#1f6b40}
-.notice.info{background:#141d2a;border-color:#284a73}
-.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
-.btn{display:block;width:100%;padding:15px;border-radius:14px;font-weight:800;font-size:17px;text-align:center}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+a{color:var(--teal)}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 16px}
+header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:40px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand img{width:34px;height:34px;border-radius:8px}
+.who{font-weight:600;color:var(--muted)}
+h1{font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:20px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--muted)} .small{font-size:14px}
+.green{color:var(--green)} .amber{color:var(--amber)}
+.stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h2+.sub{margin-top:2px}
+.big{font-size:36px;font-weight:800;line-height:1.05;letter-spacing:-.03em}
+.btn{display:block;width:100%;min-height:50px;padding:12px 16px;border-radius:25px;font-weight:700;font-size:17px;text-align:center}
 .btn.red{background:var(--red);color:#fff}
-.btn.green{background:var(--green);color:#06210f}
-.btn.ghost{background:var(--card2);color:var(--text)}
-.btn:disabled{background:var(--card2);color:var(--muted);cursor:default}
-.list{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.row{display:flex;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.btn.ghost{background:var(--surface-3);color:var(--text)}
+.btn.light{background:#fff;color:#10171e}
+.btn.green{background:var(--red);color:#fff}
+.btn:disabled{background:var(--surface-3);color:var(--muted);cursor:default}
+.btn.mini{width:auto;min-height:44px;padding:8px 14px;font-size:15px;border-radius:22px}
+.link{min-height:44px;color:var(--teal);font-weight:700;display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left}
+
+/* The starting grid */
+.track{background:var(--tar);color:#fff;border-radius:var(--r);padding:16px}
+.track button:focus-visible{outline-color:#fff}
+.track .lite{color:#d3d9e0}
+.duo{display:flex;justify-content:space-between;gap:16px;margin:16px 0 14px}
+.duo span{display:block;font-size:14px;color:#d3d9e0}
+.duo>div:last-child{text-align:right}
+.track .say{font-weight:600;margin-bottom:12px}
+.grid{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;margin:14px -8px 0;padding:14px 8px 26px;border-radius:var(--r);background:repeating-linear-gradient(180deg,var(--tar) 0 58px,var(--tar-2) 58px 116px)}
+.slot{display:flex;gap:9px;align-items:center;height:58px;padding:0 4px;border-radius:var(--r);min-width:0}
+.slot:nth-child(even){transform:translateY(20px)}
+.slot.me{background:rgba(255,255,255,.17)}
+.box{position:relative;flex:none;width:30px;height:48px;display:grid;place-items:end center}
+.box::before{content:'';position:absolute;inset:0 0 auto;height:9px;border:2px solid rgba(255,255,255,.75);border-bottom:0}
+.slot div{min-width:0;flex:1}
+.slot b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.slot span{display:block;font-size:13px;line-height:1.3;color:#d3d9e0}
+.slot .pill{flex:none;min-width:32px;padding:1px 6px;border-radius:11px;background:#fff;color:#10171e;font-size:14px;font-weight:800;text-align:center}
+.slot span.in{color:#7be8ad}
+@media(max-width:374px){
+  .track{padding:14px 12px}.grid{column-gap:6px}.slot{position:relative;gap:6px;padding:0 2px}.box{width:26px}
+  .slot b{font-size:14px;overflow-wrap:normal}
+  .slot .pill{position:absolute;top:9px;right:2px;min-width:24px;padding:0 4px;font-size:13px}
+}
+
+/* Lists: a line between rows, never a box in a box */
+.list{list-style:none}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;min-height:48px;width:100%;text-align:left;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.row.me{background:#16233a;box-shadow:inset 3px 0 0 var(--blue)}
-.pos{width:26px;font-weight:800;text-align:center;flex:none}
-.pos.p1{color:var(--amber)}
+.row.me{background:var(--teal-soft);margin:0 -10px;padding-left:10px;padding-right:10px;width:auto;border-radius:var(--r);border-color:transparent}
+.row.me+.row{border-color:transparent}
+.pos{min-width:28px;font-weight:800;flex:none}
 .grow{flex:1;min-width:0}
-.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
-.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
-.pts{font-weight:800;font-size:20px}
-.tick{font-size:13px;font-weight:700}
-.badge{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;background:var(--card2);flex:none}
-.badge.g1{background:#f5c542;color:#2a1f00}.badge.g2{background:#cfd5df;color:#1a1d22}.badge.g3{background:#d98a4e;color:#2a1400}
-.iconbtn{width:40px;height:44px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-size:16px;flex:none}
+.name{font-weight:600;overflow-wrap:anywhere}
+.meta{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pts{font-weight:800;font-size:18px;flex:none;text-align:right;min-width:34px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none;box-shadow:0 0 0 1px rgba(128,136,146,.5)}
+.go{color:var(--muted);font-size:22px;line-height:1}
+.bars{display:grid;grid-template-columns:auto minmax(64px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.bars .bar{height:16px;border-radius:4px;background:var(--surface-3);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--muted)}
+.bars .is-me{font-weight:800;color:var(--teal)}
+.bar.is-me i{background:var(--teal)}
+.bars .r{text-align:right;font-weight:800}
+.bars .ico{display:grid;place-items:center;width:20px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;color:var(--muted)} th,td{padding:8px 0;text-align:right} th:first-child,td:first-child{text-align:left}
+tbody tr{border-top:1px solid var(--line)}
+details>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;color:var(--teal);font-weight:700;cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:'+';font-size:22px;line-height:1}
+details[open]>summary::after{content:'–'}
+.rules{display:grid;gap:8px;padding-left:20px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 12px}
+.chips li{display:flex;align-items:center;gap:6px;font-size:15px} .chips b{color:var(--muted)}
+
+/* Picking */
+.badge{width:28px;font-size:18px;font-weight:800;flex:none}
+.iconbtn{width:44px;height:44px;border-radius:var(--r);background:var(--surface-3);display:grid;place-items:center;font-size:16px;flex:none}
 .iconbtn:disabled{opacity:.3}
-.iconbtn.del{width:32px;background:none;color:var(--muted)}
-.safe{padding:8px 14px;font-size:14px;border-top:1px solid var(--line);background:#2a2414;color:var(--amber)}
-.safe.ok{background:#12261b;color:var(--green)}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.add{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;min-height:52px}
-.add b{font-size:14px;width:36px}
-.add .grow{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
-.seg button{flex:1;padding:9px;border-radius:9px;font-weight:600;color:var(--muted)}
-.seg button.on{background:var(--card2);color:var(--text)}
-.sticky{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 18%)}
-.foot{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#11141b;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav.tabs div{display:flex;max-width:560px;width:100%}
-nav.tabs button{flex:1;padding:10px 0 12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
-nav.tabs button.on{color:var(--text)}
-nav.tabs svg{width:24px;height:24px}
-nav.tabs button.on svg{color:var(--red)}
+.iconbtn.del{background:none;color:var(--muted)}
+.picks .row{gap:6px;padding:6px 0}
+.safe{padding:10px;font-size:14px;font-weight:600;border-radius:var(--r);background:var(--amber-soft);color:var(--amber)}
+.safe.ok{background:var(--teal-soft);color:var(--teal)}
+.two{display:grid;gap:10px;margin-top:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.add{display:flex;align-items:center;gap:8px;text-align:left;min-height:50px;border-top:1px solid var(--line);font-size:15px}
+.add .grow{font-weight:600;overflow-wrap:anywhere} .add em{font-style:normal;color:var(--muted);font-size:14px}
+.add .plus{font-size:20px;color:var(--teal);font-weight:700}
+.sticky{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));margin:0 -16px;padding:10px 16px 12px;background:var(--bg);border-top:1px solid var(--line)}
+.seg{display:flex;background:var(--surface-3);border-radius:22px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:44px;border-radius:20px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--text)}
+.foot{font-size:14px;color:var(--muted)}
+.notice{border-radius:var(--r);padding:12px;margin:12px 0;background:var(--surface-3)}
+.notice.warn{background:var(--amber-soft)} .notice .dot{display:none}
 .back{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;margin:10px 0}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#222838;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9;max-width:90%}
-.empty{text-align:center;padding:28px 12px;color:var(--muted)}
-.trophy{font-size:40px;margin-bottom:6px}
+.input{width:100%;min-height:50px;padding:12px;border-radius:var(--r);border:1px solid var(--muted);background:var(--surface);color:var(--text);font:inherit;margin:8px 0 10px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--text);color:var(--bg);font-weight:600;padding:12px 16px;border-radius:var(--r);z-index:9;width:max-content;max-width:90%}
+.empty{padding:24px 0;color:var(--muted)}
+.admin h2{margin:24px 0 10px}
+.admin .list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:0 14px}
+.admin .card .list{border:0;padding:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs div{display:flex;max-width:560px;width:100%}
+nav.tabs button{flex:1;min-height:62px;font-size:13px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+nav.tabs button.on{color:var(--text)}
+nav.tabs button.on::before{content:'';position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--red);border-radius:0 0 3px 3px}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs .due{position:absolute;top:9px;left:calc(50% + 9px);width:10px;height:10px;border-radius:50%;background:var(--amber);border:2px solid var(--surface)}
 .hidden,nav.tabs.hidden{display:none}
-button.row{font:inherit;color:inherit}
-details summary{cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .25s}}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><p class="empty">Loading…</p></div>
-<nav class="tabs hidden" id="tabs"><div>
-  <button data-tab="race"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Race</button>
-  <button data-tab="standings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>Standings</button>
-  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Hall of Fame</button>
-  <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+<main class="wrap" id="app"><p class="empty">Loading…</p></main>
+<nav class="tabs hidden" id="tabs" aria-label="Main"><div>
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+  <button data-tab="picks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1M4 12h1M4 18h1"/></svg>My picks</button>
+  <button data-tab="standings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>Table</button>
+  <button data-tab="races"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>Races</button>
+  <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
 </div></nav>
 <script>
 'use strict';
@@ -106,7 +183,7 @@ const TEAM_COLOURS = {'Mercedes':'#27f4d2','McLaren':'#ff8000','Ferrari':'#e8002
   'Aston Martin':'#229971','Alpine':'#ff87bc','Williams':'#64c4ff','Haas':'#b6babd','Audi':'#bb0a30','Cadillac':'#c9b37e'};
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
-const S = {ctx:null, tab:'race', race:null, board:null, mine:null, draft:null, standings:null, hof:null};
+const S = {ctx:null, tab:null, race:null, board:null, mine:null, draft:null, draftRace:null, standings:null, feed:null, viewRace:null};
 const $app = document.getElementById('app');
 
 // ---------- helpers ----------
@@ -114,12 +191,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = (iso, opts) => new Intl.DateTimeFormat('en-GB', {timeZone:TZ, ...opts}).format(new Date(iso));
 const when = iso => fmt(iso, {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
 const dayTime = iso => fmt(iso, {weekday:'short', hour:'2-digit', minute:'2-digit'});
-function countdown(iso){
-  const ms = new Date(iso) - Date.now();
-  if (ms <= 0) return 'Closed';
-  const m = Math.floor(ms/60000), d = Math.floor(m/1440), h = Math.floor(m%1440/60);
-  return d ? `${d}d ${String(h).padStart(2,'0')}h` : h ? `${h}h ${String(m%60).padStart(2,'0')}m` : `${m%60}m`;
-}
 const GP = {'Bahrain':'Bahrain','Saudi Arabia':'Saudi Arabian','Australia':'Australian','Japan':'Japanese','China':'Chinese',
   'Miami':'Miami','Canada':'Canadian','Monaco':'Monaco','Portugal':'Portuguese','Barcelona':'Barcelona-Catalunya','Britain':'British',
   'Austria':'Austrian','Belgium':'Belgian','Hungary':'Hungarian','Netherlands':'Dutch','Italy':'Italian','Madrid':'Spanish',
@@ -162,208 +233,344 @@ async function boot(){
   S.ctx = await rpc('get_app_context');
   if (!S.ctx.me && !S.ctx.is_admin) return renderWelcome();
   document.getElementById('tabs').classList.remove('hidden');
-  await go(S.tab);
+  history.replaceState({tab:'home'}, '');
+  await go('home', true);
 }
 
 function renderWelcome(problem){
   document.getElementById('tabs').classList.add('hidden');
-  $app.innerHTML = `
-    <header class="top"><div class="brand"><span class="logo">GM</span>Grid Masters</div></header>
-    <div class="card">
-      <h1>Open your personal link</h1>
-      <p class="sub" style="margin-top:8px">Anthony sends each player a link on WhatsApp. Tap it on your phone and you're in. No password needed.</p>
-      ${problem ? `<div class="notice warn"><i class="dot" style="background:var(--amber)"></i><div>${esc(problem)}</div></div>` : ''}
-    </div>
-    <h2>Admin</h2>
-    <div class="card">
+  $app.innerHTML = `<header class="top">${BRAND}</header><div class="stack">
+    <section class="track"><h1>Open your personal link</h1>
+      <p class="lite" style="margin-top:8px">Anthony sends each player a link on WhatsApp. Tap it on your phone and you're in. No password needed.</p>
+      <ol class="grid" aria-hidden="true">${['#27f4d2','#ff8000','#e8002d','#3671c6'].map(c => `<li class="slot"><span class="box">${car(c)}</span></li>`).join('')}</ol></section>
+    ${problem ? `<p class="notice warn" role="alert">${esc(problem)}</p>` : ''}
+    <details class="card"><summary>Admin sign-in</summary>
       <label for="email" class="sub">Email</label>
       <input id="email" class="input" type="email" autocomplete="email" placeholder="you@example.com">
       <button class="btn ghost" id="sendlink">Email me a sign-in code</button>
       ${CODE_BOX}
-    </div>`;
+    </details></div>`;
   wireAdminSignIn();
 }
 
 // ---------- navigation ----------
+// The phone's back button moves between screens instead of closing the app.
+const UNDER = {admin:'more', results:'more', race:'races'};
 document.getElementById('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab);
 });
-async function go(tab){
+window.addEventListener('popstate', e => {
+  if (!S.ctx) return;
+  if (e.state?.race) S.viewRace = e.state.race;
+  go(e.state?.tab || 'home', true);
+});
+let visit = 0;
+async function go(tab, replace){
+  const mine = ++visit;
+  if (!replace && tab !== S.tab) history.pushState({tab, race: tab === 'race' ? S.viewRace : null}, '');
   S.tab = tab;
   document.querySelectorAll('nav.tabs button').forEach(b => {
-    b.classList.toggle('on', b.dataset.tab === tab);
-    b.toggleAttribute('aria-current', b.dataset.tab === tab);
+    const on = b.dataset.tab === (UNDER[tab] || tab);
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  $app.classList.toggle('admin', tab === 'admin' || tab === 'results');
   try {
-    if (tab === 'race') await showRace();
-    else if (tab === 'picks') showPicks();
-    else if (tab === 'standings') await showStandings();
-    else if (tab === 'history') await showHistory();
+    if (tab === 'home') await showHome(() => mine === visit);
+    else if (tab === 'picks') await showPicks(() => mine === visit);
+    else if (tab === 'standings') await showStandings(S.ctx.season, () => mine === visit);
+    else if (tab === 'races') await showRaces(() => mine === visit);
+    else if (tab === 'race') await showRacePage(() => mine === visit);
     else if (tab === 'admin') await showAdmin();
     else if (tab === 'results') showResultsPicker();
     else showMore();
-  } catch(e){ console.error(e); $app.innerHTML = `<p class="empty">${esc(errText(e))}</p>`; }
-  window.scrollTo(0, 0);
+  } catch(e){
+    console.error(e); if (mine !== visit) return;
+    $app.innerHTML = header() + `<div class="card"><p>${esc(errText(e))}</p><button class="btn ghost" style="margin-top:12px" data-go="${esc(tab)}">Try again</button></div>`;
+  }
+  if (mine === visit) window.scrollTo(0, 0);
 }
-function header(){
-  const me = S.ctx.me;
-  return `<header class="top"><div class="brand"><span class="logo">GM</span>Grid Masters</div>
-    ${me ? `<span class="chip"><span class="avatar">${esc(me.name[0])}</span>${esc(me.name)}</span>` : '<span class="chip">Admin</span>'}</header>`;
-}
+$app.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  if (b.dataset.race) S.viewRace = b.dataset.race;
+  go(b.dataset.go);
+});
+const BRAND = '<div class="brand"><img src="icons/icon-180.png" alt="" width="34" height="34">Grid Masters</div>';
+const header = () => `<header class="top">${BRAND}<span class="who">${esc(S.ctx.me ? S.ctx.me.name : 'Admin')}</span></header>`;
 
-// ---------- race (home) ----------
+// ---------- pieces ----------
+// A plain racing car, seen from above. Drawn for this app: no real livery or badge.
+const car = c => `<svg width="22" height="44" viewBox="0 0 22 44" aria-hidden="true"><g fill="#0c0f13" stroke="#8b949f" stroke-width=".6"><rect x="1" y="8" width="4.6" height="9" rx="1.6"/><rect x="16.400" y="8" width="4.600" height="9" rx="1.600"/><rect x=".5" y="29" width="5.500" height="10" rx="1.800"/><rect x="16" y="29" width="5.500" height="10" rx="1.800"/></g><g fill="${c}"><path d="M2 3.500h18V6H2z"/><path d="M9.500 2h3l1.300 14 2.700 4v12l-2.500 5.500h-6L5.500 32V20l2.700-4z"/><path d="M3 39.500h16V43H3z"/><path d="M9.800 36h2.400v5H9.800z"/></g><path d="M8.800 19.500h4.400v5.500L11 27.500 8.800 25z" fill="#0c0f13"/></svg>`;
+const teamColour = code => TEAM_COLOURS[driver(code).team] || '#8b949f';
+const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th','st','nd','rd'][n % 10] || 'th');
+const plural = (n, w) => `${n} ${w}${n == 1 ? '' : 's'}`;
+const bar = (share, colour, me) => `<span class="bar${me ? ' is-me' : ''}" aria-hidden="true"><i style="width:${Math.max(2, Math.min(100, Math.round(share * 100)))}%${colour ? `;background:${colour}` : ''}"></i></span>`;
+const isOpen = r => r.status === 'open' && new Date(r.deadline_at) > Date.now();
+const longCountdown = iso => {
+  const m = Math.floor((new Date(iso) - Date.now()) / 60000);
+  if (m <= 0) return 'Closed';
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return d > 6 ? plural(d, 'day') : d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : plural(Math.max(1, m), 'min');
+};
+// Home is the same function for every race state: the grid is always the picture.
+function startingGrid(b){
+  const open = b.race.status === 'open';
+  return `<ol class="grid">${b.players.map(p => {
+    const colour = p.driver ? teamColour(p.driver) : p.submitted ? '#ffffff' : '#626b76';
+    const line = p.driver ? `<span>${esc(driver(p.driver).last)}</span>` : open ? (p.submitted ? '<span class="in">✓ Picked</span>' : '<span>Waiting</span>') : '<span>No driver</span>';
+    return `<li class="slot${p.is_me ? ' me' : ''}"><span class="box">${car(colour)}</span><div><b>${p.driver ? `<span class="vh">Picked ${ord(p.slot)}: </span>` : p.slot + ' '}${esc(p.is_me ? 'You' : p.player)}</b>${line}</div>${p.points != null ? `<span class="pill"><span class="vh">scored </span>${p.points}</span>` : ''}</li>`;
+  }).join('')}</ol>`;
+}
+const boardDetail = b => `<table><thead><tr><th scope="col">Player</th><th scope="col">Driver</th><th scope="col">Choice</th><th scope="col">Finish</th></tr></thead><tbody>${b.players.map(p =>
+  `<tr><td>${esc(p.is_me ? 'You' : p.player)}</td><td>${p.driver ? esc(driver(p.driver).last) : '–'}</td><td>${p.source === 'fallback' ? 'Auto' : p.choice ? ord(p.choice) : '–'}</td><td>${p.finish ? ord(p.finish) : b.race.status === 'complete' ? 'Outside 10' : '–'}</td></tr>`).join('')}</tbody></table>`;
+
+// ---------- loading ----------
+async function loadFeed(){
+  // The app still works without this one: the sections that need it stay hidden.
+  try { S.feed = await rpc('get_home_feed', {p_season: S.ctx.season}); } catch(e){ console.warn('home feed unavailable', e); }
+}
 async function loadRace(){
   const id = await rpc('get_current_race', {p_season: S.ctx.season});
-  S.race = null; S.board = null; S.mine = null;
-  if (!id) return;
-  S.board = await rpc('get_race_board', {p_race_id: id});
-  S.race = S.board.race;
-  if (S.ctx.me && S.ctx.in_season){
-    const m = await rpc('get_my_preferences', {p_race_id: id});
-    S.mine = m?.[0] || null;
-  }
+  if (!id){ S.race = S.board = S.mine = null; return; }
+  const [board, mine] = await Promise.all([rpc('get_race_board', {p_race_id: id}),
+    S.ctx.me && S.ctx.in_season ? rpc('get_my_preferences', {p_race_id: id}) : null]);
+  S.board = board; S.race = board.race; S.mine = mine?.[0] || null;
+  loadDraft();
+  const due = isOpen(S.race) && myPlace() && !S.mine?.submitted_at;
+  const tab = document.querySelector('[data-tab="picks"]'); tab.querySelector('.due')?.remove();
+  if (due) tab.insertAdjacentHTML('beforeend', '<i class="due"></i><span class="vh">Picks needed</span>');
 }
-async function showRace(){
-  await loadRace();
-  const [st] = await Promise.all([rpc('get_standings', {p_season: S.ctx.season})]);
+const myPlace = () => S.board?.players.find(p => p.is_me);
+const formOf = code => S.feed?.form.find(f => f.code === code);
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+// ---------- home ----------
+async function showHome(current){
+  const [st] = await Promise.all([rpc('get_standings', {p_season: S.ctx.season}), loadRace(), loadFeed()]);
+  if (!current()) return;
   S.standings = st;
-  if (!S.race) return $app.innerHTML = header() + `<div class="card"><p class="empty">The ${S.ctx.season} calendar isn't ready yet.</p></div>`;
-  const r = S.race, b = S.board, me = b.players.find(p => p.is_me);
-  const open = r.status === 'open', setup = S.ctx.season_status === 'setup';
-  let body = `<div class="card">
-    <div class="eyebrow">Round ${r.round} of 24</div>
-    <h1>${esc(gpName(r.name))}</h1>
-    <div class="sub">${esc(r.circuit)} · ${esc(when(r.starts_at))}</div>`;
+  if (!S.race) return $app.innerHTML = header() + `<div class="card"><p>The ${S.ctx.season} calendar isn't ready yet.</p></div>`;
+  $app.innerHTML = header() + `<div class="stack">${trackPanel()}${listCard()}${seasonCard(st)}${formCard()}${nextCard()}
+    <details class="card"><summary>How the game works</summary>${RULES}</details></div>`;
+}
+function trackPanel(){
+  const r = S.race, b = S.board, me = myPlace(), setup = S.ctx.season_status === 'setup', rounds = S.feed?.calendar.length || 24;
+  const title = `<h1>${esc(gpName(r.name))}</h1><p class="lite">Round ${r.round} of ${rounds} · ${esc(fmt(r.starts_at, {weekday:'short', day:'numeric', month:'short'}))}</p>`;
+  const clock = `<div><span>Picks close in</span><b class="big" data-clock="${esc(r.deadline_at)}">${longCountdown(r.deadline_at)}</b><span>${esc(when(r.deadline_at))}</span></div>`;
   if (setup){
-    body += `<div class="notice info"><i class="dot" style="background:var(--blue)"></i><div><b>Season starts soon</b><br>
-      <span class="sub">The pick order is drawn before round 1. Picks open after that and close ${esc(when(r.deadline_at))}.</span></div></div>`;
-  } else if (open){
-    const submitted = !!S.mine?.submitted_at;
-    body += `<div class="stats">
-      <div class="stat"><b class="amber">${countdown(r.deadline_at)}</b><span>Picks close ${esc(dayTime(r.deadline_at))}</span></div>
-      <div class="stat"><b>${me ? 'P' + me.slot : '–'}</b><span>Your pick slot</span></div>
-      <div class="stat"><b>${b.submitted_count}/${b.players.length}</b><span>Submitted</span></div></div>`;
-    if (me) body += submitted
-      ? `<div class="notice ok"><i class="dot" style="background:var(--green)"></i><div><b>Picks submitted</b><br><span class="sub">${S.mine.ranked_codes.length} drivers ranked. You can change them until the deadline.</span></div></div>
-         <button class="btn ghost" data-go="picks">Change my picks</button>`
-      : `<div class="notice warn"><i class="dot" style="background:var(--amber)"></i><div><b>You haven't submitted yet</b><br><span class="sub">Rank at least ${me.slot} drivers to be sure of one from slot P${me.slot}.</span></div></div>
-         <button class="btn red" data-go="picks">Make my picks</button>`;
-  } else {
-    body += `<div class="notice info"><i class="dot" style="background:var(--blue)"></i><div><b>${r.status === 'complete' ? 'Result confirmed' : 'Picks are in'}</b><br>
-      <span class="sub">${r.status === 'complete' ? 'Points are added to the standings.' : 'Points appear once the result is confirmed.'}</span></div></div>`;
+    const names = S.feed?.entrants || [];
+    return `<section class="track">${title}<div class="duo">${clock}${names.length ? `<div><span>Confirmed</span><b class="big">${names.length}</b><span>players</span></div>` : ''}</div>
+      <p class="say">${b.players.length ? 'The pick order is drawn. Picks open soon.' : 'The pick order is drawn before round 1. Picks open after that.'}</p>
+      ${b.players.length ? `<ol class="grid">${b.players.map(p => `<li class="slot${p.is_me ? ' me' : ''}"><span class="box">${car('#ffffff')}</span><div><b>${p.slot} ${esc(p.is_me ? 'You' : p.player)}</b></div></li>`).join('')}</ol>`
+        : names.length ? `<ul class="grid" aria-label="Confirmed players">${names.map(n => `<li class="slot${n === S.ctx.me?.name ? ' me' : ''}"><span class="box">${car('#ffffff')}</span><div><b>${esc(n)}</b></div></li>`).join('')}</ul>` : ''}</section>`;
   }
-  body += `</div>`;
-
-  if (!setup){
-    body += `<h2>${open ? 'Pick order' : 'Picks'}</h2><div class="list">` + b.players.map(p => {
-      const d = p.driver ? driver(p.driver) : null;
-      const right = open ? `<span class="tick ${p.submitted ? 'green' : 'sub'}">${p.submitted ? '✓ In' : 'Waiting'}</span>`
-        : p.points != null ? `<span class="pts">+${p.points}</span>` : '';
-      const detail = d ? `${sw(d.team)}${esc(d.last)}${p.finish ? ` · P${p.finish}` : ''}${p.source === 'fallback' ? ' · auto pick' : p.choice ? ` · choice ${p.choice}` : ''}` : '';
-      return `<div class="row ${p.is_me ? 'me' : ''}"><span class="pos">P${p.slot}</span><div class="grow"><div class="name">${esc(p.is_me ? 'You' : p.player)}</div>${detail ? `<div class="meta">${detail}</div>` : ''}</div>${right}</div>`;
-    }).join('') + `</div>`;
+  if (isOpen(r)){
+    const sent = !!S.mine?.submitted_at, changed = sent && S.draft && !same(S.draft, S.mine.ranked_codes);
+    const left = b.players.length - b.submitted_count;
+    return `<section class="track">${title}<div class="duo">${me ? `<div><span>You pick</span><b class="big">${ord(me.slot)}</b><span>of ${b.players.length}</span></div>` : ''}${clock}</div>
+      ${!me ? '' : changed ? '<p class="say">You changed your list but haven\'t sent it.</p><button class="btn red" data-go="picks">Check and send my picks</button>'
+        : sent ? `<p class="say">✓ Your picks are in. You can change them until ${esc(dayTime(r.deadline_at))}.</p><button class="btn light" data-go="picks">Change my picks</button>`
+        : `<p class="say">You haven't picked yet. Rank ${me.slot === 1 ? 'your driver' : `at least ${me.slot} drivers`}.</p><button class="btn red" data-go="picks">Make my picks</button>`}
+      <h2 style="margin-top:20px">Pick order</h2><p class="lite small">${left ? `${b.submitted_count} of ${b.players.length} have picked` : 'Everyone has picked'}</p>
+      ${startingGrid(b)}</section>`;
   }
+  return `<section class="track">${title}${resultLine(b, me)}${startingGrid(b)}</section>
+    <details class="card"><summary>Choices and finishes</summary>${boardDetail(b)}</details>`;
+}
+function resultLine(b, me){
+  if (b.race.status === 'open') return '<p class="say" style="margin:14px 0 0">Picks have closed. Drivers appear here in a few minutes.</p>';
+  if (!me?.driver) return `<p class="say" style="margin:14px 0 0">${b.race.status === 'complete' ? 'Result confirmed.' : 'Picks are in. Points follow once the result is confirmed.'}</p>`;
+  const done = b.race.status === 'complete', d = driver(me.driver);
+  return `<div class="duo"><div><span>Your driver</span><b class="big" style="font-size:28px">${esc(d.last)}</b><span>${me.source === 'fallback' ? 'Picked for you' : me.choice ? `Your ${ord(me.choice)} choice` : ''}</span></div>
+    ${done ? `<div><span>You scored</span><b class="big">${me.points}</b><span>${me.finish ? `Finished ${ord(me.finish)}` : 'Outside the top 10'}</span></div>` : ''}</div>
+    ${done ? '' : '<p class="say">Points follow once the result is confirmed.</p>'}`;
+}
+function listCard(){
+  if (!isOpen(S.race) || !S.mine?.submitted_at) return '';
+  const codes = S.mine.ranked_codes;
+  return `<section class="card"><h2>Your picks</h2><ol class="chips">${codes.map((c, i) => `<li><b>${i + 1}</b>${sw(driver(c).team)}${esc(driver(c).last)}</li>`).join('')}</ol>
+    <p class="foot">You get the highest one still free when your turn comes.</p></section>`;
+}
+function tableBars(rows){
+  const top = Math.max(1, ...rows.map(r => +r.points));
+  return `<div class="bars" role="list">${rows.map(r => { const c = r.is_me ? ' class="is-me"' : '';
+    return `<span${c}>${r.rank_pos}</span><span${c}>${esc(r.is_me ? 'You' : r.player)}</span>${bar(r.points / top, '', r.is_me)}<span class="r">${r.points}</span>`; }).join('')}</div>`.replace(' role="list"', '');
+}
+function seasonCard(st){
+  if (S.ctx.season_status === 'setup' || !st.length || !st.some(r => +r.points)) return '';
+  const me = st.find(r => r.is_me), lead = st[0], rival = st.find(r => !r.is_me);
+  const gap = !me ? '' : +me.rank_pos === 1 ? (+rival?.points === +me.points ? `Level with ${rival.player} at the top` : `${plural(me.points - (rival?.points || 0), 'point')} clear of ${rival?.player}`)
+    : `${plural(lead.points - me.points, 'point')} behind ${lead.player}`;
+  const show = st.slice(0, 5); if (me && !show.includes(me)) show.push(me);
+  return `<section class="card"><h2>Your season</h2>${me ? `<div style="margin:10px 0 14px"><b class="big">${ord(+me.rank_pos)}</b><p class="sub">${plural(me.points, 'point')}. ${esc(gap)}.</p></div>` : '<br>'}
+    ${tableBars(show)}<button class="link" style="margin-top:8px" data-go="standings">Full table<span aria-hidden="true">›</span></button></section>`;
+}
+function formCard(){
+  const f = S.feed?.form; if (!f?.length || !f.some(x => x.finishes.length)) return '';
+  const n = f[0].finishes.length;
+  return `<section class="card"><h2>Drivers in form</h2><p class="sub small">Average points over the last ${plural(n, 'race')}</p>
+    <div class="bars" style="margin-top:12px">${f.slice(0, 6).map(x => `<span class="ico">${sw(driver(x.code).team)}</span><span>${esc(driver(x.code).last)}</span>${bar(x.average / 10, teamColour(x.code))}<span class="r">${(+x.average).toFixed(1)}</span>`).join('')}</div>
+    <details style="margin-top:8px"><summary>All ${f.length} drivers and recent finishes</summary>
+      <table><thead><tr><th scope="col">Driver</th><th scope="col">Last ${n}, newest last</th><th scope="col">Average</th></tr></thead><tbody>${f.map(x =>
+        `<tr><td>${esc(driver(x.code).last)}</td><td>${x.finishes.map(p => p ?? '–').join('&ensp;')}</td><td><b>${(+x.average).toFixed(1)}</b></td></tr>`).join('')}</tbody></table>
+      <p class="foot" style="margin-top:8px">A dash means outside the top 10, so no points.</p></details></section>`;
+}
+const raceRow = r => {
+  const done = ['resolved','results_pending','complete'].includes(r.status);
+  const right = r.my_points != null ? `<span class="pts">+${r.my_points}</span>` : !done && r.my_slot ? `<span class="small" style="text-align:right">You pick<br><b>${ord(r.my_slot)}</b></span>` : '';
+  const line = done ? (r.my_driver ? `${sw(driver(r.my_driver).team)}${esc(driver(r.my_driver).last)}${r.my_finish ? `, ${ord(r.my_finish)}` : r.status === 'complete' ? ', outside the top 10' : ''}` : 'See the picks')
+    : `Picks close ${esc(when(r.deadline_at))}${r.provisional ? '. Race not confirmed yet' : ''}`;
+  const inner = `<span class="pos">${r.round}</span><span class="grow"><span class="name">${esc(r.name)}</span><span class="meta">${line}</span></span>${right}`;
+  return done ? `<li><button class="row" data-go="race" data-race="${esc(r.id)}">${inner}<span class="go" aria-hidden="true">›</span></button></li>` : `<li class="row">${inner}</li>`;
+};
+function nextCard(){
+  const next = S.feed?.calendar.filter(r => r.status === 'upcoming' && r.id !== S.race.id).slice(0, 3) || [];
+  const last = isOpen(S.race) ? S.feed?.calendar.filter(r => ['resolved','results_pending','complete'].includes(r.status)).pop() : null;
+  return (last ? `<section class="card"><h2>Last race</h2><ul class="list">${raceRow(last)}</ul></section>` : '')
+    + (next.length ? `<section class="card"><h2>Coming up</h2><ul class="list">${next.map(raceRow).join('')}</ul><button class="link" data-go="races">All races<span aria-hidden="true">›</span></button></section>` : '');
+}
+const RULES = `<ul class="rules"><li>Rank the drivers you want before Thursday 21:00, UK time.</li>
+  <li>Players pick in grid order. You get your highest-ranked driver who is still free.</li>
+  <li>The order reverses every race, so first pick this time means last pick next time.</li>
+  <li>A win scores 10 points, 2nd scores 9, down to 1 point for 10th. Sprints don't count.</li>
+  <li>If everyone you ranked is taken, you get the highest-rated driver left.</li>
+  <li>If you don't send any picks, you get the lowest-rated driver left.</li></ul>`;
 
-  body += `<h2>Standings ${st.length ? `<button data-go="standings">All ${st.length}</button>` : ''}</h2>` + standingsList(st.slice(0, 5), setup);
-  $app.innerHTML = header() + body;
-}
-function standingsList(rows, preseason){
-  if (!rows.length) return `<div class="list"><p class="empty">Players join when the pick order is drawn.</p></div>`;
-  return `<div class="list">` + rows.map(r => `<div class="row ${r.is_me ? 'me' : ''}">
-    <span class="pos ${r.rank_pos == 1 && !preseason ? 'p1' : ''}">${preseason ? '–' : r.rank_pos}</span>
-    <div class="grow"><div class="name">${esc(r.player)}</div>${r.scoring_races ? `<div class="meta">${r.scoring_races} scoring race${r.scoring_races == 1 ? '' : 's'}</div>` : ''}</div>
-    <span class="pts">${r.points}</span></div>`).join('') + `</div>`;
-}
-$app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+// Keep the clock honest, and refresh Home when a player comes back to the app.
+setInterval(() => document.querySelectorAll('[data-clock]').forEach(el => {
+  const t = longCountdown(el.dataset.clock); if (t === el.textContent) return;
+  el.textContent = t; if (t === 'Closed' && S.tab === 'home' && S.ctx.season_status !== 'setup') go('home', true);
+}), 20000);
+let away = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) away = Date.now();
+  else if (S.ctx && S.tab === 'home' && Date.now() - away > 60000) go('home', true);
+});
 
 // ---------- picks ----------
-function showPicks(){
-  const r = S.race, me = S.board?.players.find(p => p.is_me);
-  if (!r || r.status !== 'open' || !me) return go('race');
-  if (!S.draft){
-    let saved = null; try { saved = JSON.parse(localStorage.getItem(draftKey())); } catch(_){}
-    S.draft = saved || [...(S.mine?.ranked_codes || [])];
+// The unsent list lives on this phone, per race, so a new race never opens with last race's list.
+function loadDraft(){
+  if (S.draftRace === S.race.id && S.draft && S.edited) return;
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(draftKey())); } catch(_){}
+  S.draftRace = S.race.id; S.edited = Array.isArray(saved);
+  S.draft = (Array.isArray(saved) ? saved : [...(S.mine?.ranked_codes || [])]).filter(c => S.ctx.drivers.some(d => d.code === c));
+}
+async function showPicks(current){
+  if (!S.race || !S.feed) await Promise.all([loadRace(), S.feed ? null : loadFeed()]);
+  if (!current()) return;
+  const r = S.race, me = myPlace();
+  if (!r || !isOpen(r) || !me){
+    const setup = S.ctx.season_status === 'setup';
+    return $app.innerHTML = header() + `<div class="stack"><section class="track"><h1>${setup ? 'Picks open after the draw' : !me ? 'No picks to make' : 'Picks are closed'}</h1>
+      <p class="lite" style="margin-top:8px">${setup ? `Round 1 is ${esc(gpName(r?.name || ''))}. Picks close ${esc(when(r.deadline_at))}.` : !me ? 'Open your player link to pick.' : 'The next race opens once this result is confirmed.'}</p></section>${formCard()}</div>`;
+  }
+  // Last race's list is a quick way to start.
+  const prev = S.feed?.calendar.filter(x => x.round < r.round && x.status === 'complete').pop();
+  if (prev && S.lastFor !== r.id){
+    try { S.last = (await rpc('get_my_preferences', {p_race_id: prev.id}))?.[0]?.ranked_codes || []; S.lastFor = r.id; } catch(_){ S.last = []; }
+    if (!current()) return;
   }
   renderPicks(me.slot);
 }
 function renderPicks(slot){
-  const r = S.race, list = S.draft, left = S.ctx.drivers.filter(d => !list.includes(d.code));
-  const safe = list.length >= slot;
+  const r = S.race, list = S.draft, sent = S.mine?.submitted_at ? S.mine.ranked_codes : null;
+  const order = c => { const i = S.feed?.form.findIndex(f => f.code === c) ?? -1; return i < 0 ? 99 : i; };
+  const left = S.ctx.drivers.filter(d => !list.includes(d.code)).sort((a, b) => order(a.code) - order(b.code));
+  const need = slot - list.length, unsent = !sent || !same(list, sent);
+  const last = (S.last || []).filter(c => S.ctx.drivers.some(d => d.code === c));
   const rows = list.map((c, i) => {
     const d = driver(c), n = i + 1;
-    return `<div class="row"><span class="badge ${n <= 3 ? 'g' + n : ''}">${n}</span>
-      <div class="grow"><div class="name">${esc(d.first)} ${esc(d.last)}</div><div class="meta">${sw(d.team)}${esc(d.team)}</div></div>
+    return `<li class="row"><span class="badge">${n}</span>
+      <div class="grow"><div class="name">${esc(d.last)}</div><div class="meta">${sw(d.team)}${esc(d.team)}</div></div>
       <button class="iconbtn" data-move="${i}" data-dir="-1" aria-label="Move ${esc(d.last)} up" ${i === 0 ? 'disabled' : ''}>▲</button>
       <button class="iconbtn" data-move="${i}" data-dir="1" aria-label="Move ${esc(d.last)} down" ${i === list.length - 1 ? 'disabled' : ''}>▼</button>
-      <button class="iconbtn del" data-del="${i}" aria-label="Remove ${esc(d.last)}">✕</button></div>`
-      + (n === slot ? `<div class="safe ok">Safe line: you're sure of one of these ${slot}</div>` : '');
+      <button class="iconbtn del" data-del="${i}" aria-label="Remove ${esc(d.last)}">✕</button></li>`
+      + (n === slot ? `<li class="safe ok">${slot === 1 ? 'You pick first, so your top choice is yours.' : `You're covered. You will get one of these ${slot}.`}</li>` : '');
   }).join('');
-  const need = slot - list.length;
-  $app.innerHTML = `
-    <div class="back"><button class="iconbtn" data-go="race" aria-label="Back">‹</button>
-      <div><h1 style="font-size:22px;margin:0">Your picks</h1><div class="sub">${esc(r.name)} · slot P${slot} · closes ${esc(dayTime(r.deadline_at))}</div></div></div>
-    <p class="sub" style="margin-bottom:12px">Up to ${slot - 1} players pick before you, so rank at least ${slot} drivers. Your highest-ranked driver still free is yours.</p>
-    <div class="list">${rows || '<p class="empty">Tap drivers below to add them in order.</p>'}
-      ${!safe && list.length ? `<div class="safe">Add ${need} more to reach the safe line</div>` : ''}</div>
-    <h2>Add drivers <span class="sub" style="font-size:14px">${left.length} left</span></h2>
-    <div class="grid2">${left.map(d => `<button class="add" data-add="${d.code}">${sw(d.team)}<b>${d.code}</b><span class="grow">${esc(d.last)}</span>+</button>`).join('')}</div>
-    <div class="sticky"><button class="btn green" id="submit" ${list.length ? '' : 'disabled'}>Submit ${list.length} pick${list.length === 1 ? '' : 's'}</button>
-      <p class="foot">You can change them until the deadline. If every driver you rank is taken, you get the highest-rated driver left.</p></div>`;
+  $app.innerHTML = header() + `<div class="stack"><section class="track"><h1>My picks</h1><p class="lite">${esc(gpName(r.name))}</p>
+      <div class="duo" style="margin-bottom:0"><div><span>You pick</span><b class="big">${ord(slot)}</b></div><div><span>Picks close in</span><b class="big" data-clock="${esc(r.deadline_at)}">${longCountdown(r.deadline_at)}</b></div></div></section>
+    <section class="card picks"><h2>${list.length ? 'Your list' : 'Start your list'}</h2>
+      ${list.length ? `<ol class="list">${rows}</ol>${need > 0 ? `<p class="safe">Add ${need} more to be sure of a driver you chose.</p>` : ''}<button class="link" id="clear" style="width:auto">Clear my list</button>`
+        : `<p class="sub">${slot === 1 ? 'You pick first, so one driver is enough.' : `${plural(slot - 1, 'player')} pick${slot === 2 ? 's' : ''} before you, so rank at least ${slot}.`} Tap drivers below, or start from a list and change it.</p>
+          <div class="two">${S.feed?.form.length ? '<button class="btn ghost" data-start="form">Start with drivers in form</button>' : ''}${last.length ? '<button class="btn ghost" data-start="last">Start with my last list</button>' : ''}</div>`}</section>
+    ${left.length ? `<section class="card"><h2>Add drivers</h2>${S.feed?.form.length ? '<p class="sub small">Best form first, with average points</p>' : ''}
+      <div class="grid2" style="margin-top:10px">${left.map(d => { const f = formOf(d.code);
+        return `<button class="add" data-add="${d.code}" aria-label="Add ${esc(d.first)} ${esc(d.last)}${f ? `, average ${f.average} points` : ''}">${sw(d.team)}<span class="grow">${esc(d.last)}</span>${f ? `<em>${(+f.average).toFixed(1)}</em>` : ''}<span class="plus" aria-hidden="true">+</span></button>`; }).join('')}</div></section>` : ''}
+    <div class="sticky"><button class="btn red" id="submit" ${list.length && unsent ? '' : 'disabled'}>${!list.length ? 'Add a driver to start' : !unsent ? '✓ Picks sent' : sent ? 'Send my changes' : `Send ${plural(list.length, 'pick')}`}</button></div></div>
+    <p class="vh" role="status" id="said"></p>`;
   document.getElementById('submit').onclick = submitPicks;
+  const clear = document.getElementById('clear');
+  if (clear) clear.onclick = () => { if (!armed(clear, 'Tap again to clear')) return; S.draft = []; saveDraftLocal(); renderPicks(slot); };
 }
-function saveDraftLocal(){ try { localStorage.setItem(draftKey(), JSON.stringify(S.draft)); } catch(_){} }
+function saveDraftLocal(){ S.edited = true; try { localStorage.setItem(draftKey(), JSON.stringify(S.draft)); } catch(_){} }
 $app.addEventListener('click', e => {
-  const t = e.target.closest('[data-add],[data-move],[data-del]'); if (!t || S.tab !== 'picks') return;
-  const L = S.draft;
-  if (t.dataset.add) L.push(t.dataset.add);
-  else if (t.dataset.del) L.splice(+t.dataset.del, 1);
-  else { const i = +t.dataset.move, j = i + +t.dataset.dir; [L[i], L[j]] = [L[j], L[i]]; }
-  saveDraftLocal();
-  renderPicks(S.board.players.find(p => p.is_me).slot);
+  const t = e.target.closest('[data-add],[data-move],[data-del],[data-start]'); if (!t || S.tab !== 'picks') return;
+  const L = S.draft, slot = myPlace().slot; let said = '', focus = null;
+  if (t.dataset.start) S.draft = t.dataset.start === 'last' ? S.last.filter(c => S.ctx.drivers.some(d => d.code === c)) : S.feed.form.slice(0, slot).map(f => f.code);
+  else if (t.dataset.add){ L.push(t.dataset.add); said = `${driver(t.dataset.add).last} added at ${L.length}`; }
+  else if (t.dataset.del){ const [c] = L.splice(+t.dataset.del, 1); said = `${driver(c).last} removed`; }
+  else { const i = +t.dataset.move, dir = +t.dataset.dir, j = i + dir; [L[i], L[j]] = [L[j], L[i]]; said = `${driver(L[j]).last} is now ${j + 1}`;
+    focus = `[data-move="${j}"][data-dir="${dir}"]:not(:disabled),[data-move="${j}"]:not(:disabled)`; }
+  saveDraftLocal(); renderPicks(slot);
+  document.getElementById('said').textContent = said;
+  if (focus) document.querySelector(focus)?.focus({preventScroll:true});
 });
 async function submitPicks(){
-  const btn = document.getElementById('submit'); btn.disabled = true; btn.textContent = 'Submitting…';
+  const btn = document.getElementById('submit'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Sending…';
   try {
     // One write saves and submits together: there is no separate "save" step to forget.
     await rpc('save_preferences', {p_race_id: S.race.id, p_codes: S.draft, p_submit: true, p_expected_version: S.mine?.version ?? null});
-    localStorage.removeItem(draftKey()); S.draft = null;
-    toast('Picks submitted.');
-    go('race');
-  } catch(e){ toast(errText(e)); btn.disabled = false; btn.textContent = `Submit ${S.draft.length} picks`; }
+    try { localStorage.removeItem(draftKey()); } catch(_){}
+    S.draft = null; S.edited = false;
+    toast('Your picks are in.');
+    go('home');
+  } catch(e){ toast(errText(e)); btn.disabled = false; btn.textContent = label; }
 }
 
-// ---------- standings and history ----------
-async function showStandings(){
-  S.standings = await rpc('get_standings', {p_season: S.ctx.season});
-  const pre = S.ctx.season_status === 'setup';
-  $app.innerHTML = header() + `<h1>${S.ctx.season} standings</h1><p class="sub" style="margin-bottom:12px">${pre ? 'The season hasn\'t started.' : 'Points: 10 for P1 down to 1 for P10.'}</p>` + standingsList(S.standings, pre);
+// ---------- races ----------
+async function showRaces(current){
+  await loadFeed(); if (!current()) return;
+  const cal = S.feed?.calendar || [], done = cal.filter(r => ['resolved','results_pending','complete'].includes(r.status)).reverse(), next = cal.filter(r => !done.includes(r));
+  $app.innerHTML = header() + `<div class="stack"><h1>${S.ctx.season} races</h1>
+    ${cal.length ? '' : '<p class="sub">The race list isn\'t available right now. Try again later.</p>'}
+    ${next.length ? `<section class="card"><h2>To come</h2><ul class="list">${next.map(raceRow).join('')}</ul></section>` : ''}
+    ${done.length ? `<section class="card"><h2>Finished</h2><p class="sub small">Tap a race to see everyone's picks</p><ul class="list">${done.map(raceRow).join('')}</ul></section>` : ''}</div>`;
 }
-async function showHistory(season){
-  const seasons = S.ctx.archived_seasons;
-  if (!seasons.length) return $app.innerHTML = header() + `<p class="empty">No finished seasons yet.</p>`;
-  season = season || seasons[0];
-  const rows = await rpc('get_standings', {p_season: season});
+async function showRacePage(current){
+  const b = await rpc('get_race_board', {p_race_id: S.viewRace}); if (!current()) return;
+  const r = b.race;
+  $app.innerHTML = header() + `<div class="stack"><button class="link" style="width:auto;justify-content:flex-start;gap:8px" data-go="races"><span aria-hidden="true">‹</span>All races</button>
+    <section class="track"><h1>${esc(gpName(r.name))}</h1><p class="lite">Round ${r.round} · ${esc(r.circuit || '')}</p>${resultLine(b, b.players.find(p => p.is_me))}${startingGrid(b)}</section>
+    <section class="card"><h2>Choices and finishes</h2>${boardDetail(b)}</section></div>`;
+}
+
+// ---------- standings and past seasons ----------
+async function showStandings(season, current = () => true){
+  const rows = await rpc('get_standings', {p_season: season}); if (!current() || S.tab !== 'standings') return;
+  const now = season == S.ctx.season, setup = now && S.ctx.season_status === 'setup', years = [S.ctx.season, ...S.ctx.archived_seasons];
   const champ = rows[0], spoon = rows[rows.length - 1];
-  $app.innerHTML = header() + `
-    ${seasons.length > 1 ? `<div class="seg">${seasons.map(s => `<button data-season="${s}" class="${s == season ? 'on' : ''}">${s}</button>`).join('')}</div>` : ''}
-    <div class="card" style="text-align:center"><div class="trophy">🏆</div><div class="eyebrow">${season} champion</div>
-      <h1>${esc(champ.player)}</h1><div class="sub">${champ.points} points</div></div>
-    <h2>Final table</h2>${standingsList(rows)}
-    <p class="foot" style="margin-top:12px">Wooden spoon: ${esc(spoon.player)} with ${spoon.points} points.</p>`;
-  $app.querySelectorAll('[data-season]').forEach(b => b.onclick = () => showHistory(+b.dataset.season));
+  $app.innerHTML = header() + `<div class="stack"><h1>${now ? `${season} table` : `${season} final table`}</h1>
+    ${years.length > 1 ? `<div class="seg">${years.map(y => `<button data-season="${y}" aria-pressed="${y == season}" class="${y == season ? 'on' : ''}">${y}</button>`).join('')}</div>` : ''}
+    ${!now && champ ? `<section class="track"><div class="duo" style="margin:0"><div><span>Champion</span><b class="big">${esc(champ.player)}</b><span>${plural(champ.points, 'point')}</span></div><div><span>Wooden spoon</span><b class="big" style="font-size:24px">${esc(spoon.player)}</b><span>${plural(spoon.points, 'point')}</span></div></div></section>` : ''}
+    <section class="card">${setup || !rows.length ? '<p>The season hasn\'t started. The table fills up after round 1.</p>' : tableBars(rows)}</section>
+    ${setup || !rows.length ? '' : `<details class="card"><summary>Scoring races</summary><p class="sub small">How many races each player scored points in</p><table><thead><tr><th scope="col">Player</th><th scope="col">Scored in</th><th scope="col">Points</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.is_me ? 'You' : r.player)}</td><td>${r.scoring_races}</td><td><b>${r.points}</b></td></tr>`).join('')}</tbody></table></details>`}</div>`;
+  $app.querySelectorAll('[data-season]').forEach(b => b.onclick = () => showStandings(+b.dataset.season).catch(e => toast(errText(e))));
 }
 function showMore(){
-  $app.innerHTML = header() + `<h1>More</h1>
-    <div class="list" style="margin-top:12px">
-      <div class="row"><div class="grow"><div class="name">How it works</div><div class="meta">Rank drivers before Thursday 21:00. Picks go in snake order, reversing each race. Miss the deadline and you get the lowest-rated driver left.</div></div></div>
-      ${S.ctx.is_admin ? `<button class="row" style="width:100%;text-align:left" data-go="admin"><div class="grow"><div class="name">Admin tools</div><div class="meta">Player links, the draw, results</div></div><span class="sub">›</span></button>` : ''}
-    </div>
-    ${S.ctx.is_admin ? '' : `<details style="margin-top:16px"><summary class="sub">Admin sign-in</summary>
-      <p class="sub" style="margin-top:8px">Signing in by email replaces this phone's player sign-in. Open your own player link again afterwards to be both.</p>
+  let theme = 'dark'; try { theme = localStorage.getItem('gm27-theme') || 'dark'; } catch(_){}
+  $app.innerHTML = header() + `<div class="stack"><h1>More</h1>
+    ${S.ctx.is_admin ? `<button class="card row" style="border:1px solid var(--line);padding:12px 16px" data-go="admin"><span class="grow"><span class="name">Admin tools</span><span class="meta">Player links, the draw and results</span></span><span class="go" aria-hidden="true">›</span></button>` : ''}
+    <section class="card"><h2 style="margin-bottom:10px">How the game works</h2>${RULES}</section>
+    <section class="card"><h2 style="margin-bottom:10px">Appearance</h2><div class="seg">${[['dark','Dark'],['light','Light'],['auto','Match phone']].map(([k, l]) => `<button data-theme-set="${k}" aria-pressed="${k === theme}" class="${k === theme ? 'on' : ''}">${l}</button>`).join('')}</div></section>
+    ${S.ctx.is_admin ? '' : `<details class="card"><summary>Admin sign-in</summary>
+      <p class="sub">Signing in by email replaces this phone's player sign-in. Open your own player link again afterwards to be both.</p>
+      <label for="email" class="sub" style="display:block;margin-top:10px">Email</label>
       <input id="email" class="input" type="email" autocomplete="email" placeholder="you@example.com">
       <button class="btn ghost" id="sendlink">Email me a sign-in code</button>${CODE_BOX}</details>`}
-    <button class="btn ghost" style="margin-top:16px" id="signout">Sign out of this phone</button>`;
-  document.getElementById('signout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+    <div><button class="btn ghost" id="signout">Sign out of this phone</button><p class="foot" style="margin-top:8px">You need your personal link to get back in.</p></div></div>`;
+  $app.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => { try { localStorage.setItem('gm27-theme', b.dataset.themeSet); } catch(_){} setTheme(); showMore(); });
+  const out = document.getElementById('signout');
+  out.onclick = async () => { if (!armed(out, 'Tap again to sign out')) return; await sb.auth.signOut(); location.reload(); };
   if (document.getElementById('sendlink')) wireAdminSignIn();
 }
 // Admin sign-in by email. The email carries a link and a code: the link signs in the
@@ -404,22 +611,22 @@ async function showAdmin(){
   const setup = o.status === 'setup';
   const linked = o.players.filter(p => p.devices > 0).length;
   let h = `<div class="back"><button class="iconbtn" data-go="more" aria-label="Back">‹</button>
-    <div><h1 style="font-size:22px;margin:0">Admin</h1><div class="sub">${o.season} season · ${esc(o.status)}</div></div></div>`;
+    <div><h1 style="font-size:22px">Admin</h1><div class="sub">${o.season} season · ${esc(o.status)}</div></div></div>`;
 
   // Races that need you
   if (!setup){
     const todo = o.races.filter(r => r.status !== 'open');
     const open = o.races.find(r => r.status === 'open');
     h += `<h2>Races</h2>`;
-    if (open) h += `<div class="notice info"><i class="dot" style="background:var(--blue)"></i><div><b>${esc(gpName(open.name))} is open</b><br><span class="sub">Picks close ${esc(when(open.deadline_at))}. Nothing to do until then.</span></div></div>`;
+    if (open) h += `<div class="notice info"><i class="dot" style="background:var(--teal)"></i><div><b>${esc(gpName(open.name))} is open</b><br><span class="sub">Picks close ${esc(when(open.deadline_at))}. Nothing to do until then.</span></div></div>`;
     for (const r of todo){
       if (r.status === 'resolved'){
         const f = r.fetch;
-        h += `<div class="card" style="margin-bottom:10px"><div class="eyebrow">Round ${r.round}</div><b>${esc(gpName(r.name))}</b>
+        h += `<div class="card" style="margin-bottom:10px"><div class="sub small">Round ${r.round}</div><b>${esc(gpName(r.name))}</b>
           <p class="sub" style="margin:6px 0 12px">Picks are made. Waiting for the result: the app checks every 15 minutes after the race${f ? ` (last check: ${esc(f.status.replace('_',' '))})` : ''}.</p>
           <button class="btn ghost" data-enter="${r.id}">Enter the result myself</button></div>`;
       } else if (r.status === 'results_pending'){
-        h += `<div class="card" style="margin-bottom:10px"><div class="eyebrow">Round ${r.round} · check and confirm</div><b>${esc(gpName(r.name))}</b>
+        h += `<div class="card" style="margin-bottom:10px"><div class="sub small">Round ${r.round} · check and confirm</div><b>${esc(gpName(r.name))}</b>
           <p class="sub" style="margin:6px 0 10px">Source: ${r.results?.[0]?.source === 'jolpica' ? 'fetched automatically' : 'entered by you'}. Check it against the official result, including penalties.</p>
           <div class="list" style="margin-bottom:12px">${(r.results || []).map(x => { const d = driver(x.code);
             return `<div class="row"><span class="pos">P${x.pos}</span><div class="grow"><div class="name">${esc(d.first)} ${esc(d.last)}</div></div><span class="meta">${sw(d.team)}+${POINTS[x.pos-1]}</span></div>`; }).join('')}</div>
@@ -437,7 +644,7 @@ async function showAdmin(){
     h += `<h2>1. Who's playing <span class="sub" style="font-size:14px">${n('confirmed')} in · ${n('pending')} waiting</span></h2>
       <p class="sub" style="margin-bottom:10px">Tap a player to change: waiting, playing, out. Only players marked as playing are in the draw.</p>
       <div class="list">` + o.players.map(p => `<div class="row"><div class="grow"><div class="name">${esc(p.name)}</div></div>
-        <button class="btn ${p.entry === 'confirmed' ? 'green' : 'ghost'}" style="width:auto;padding:10px 14px;font-size:15px" data-entry="${p.id}" data-next="${NEXT[p.entry]}">${LABEL[p.entry]}</button></div>`).join('') + `</div>
+        <button class="btn ${p.entry === 'confirmed' ? 'green' : 'ghost'}" style="width:auto;min-height:44px;padding:8px 14px;font-size:15px" data-entry="${p.id}" data-next="${NEXT[p.entry]}">${LABEL[p.entry]}</button></div>`).join('') + `</div>
       <div class="card" style="margin-top:10px"><label for="newname" class="sub">New player</label>
         <input id="newname" class="input" maxlength="30" placeholder="Name as it should appear">
         <button class="btn ghost" id="addplayer">Add and mark as playing</button></div>`;
@@ -451,7 +658,7 @@ async function showAdmin(){
   h += `<div class="list">` + linkable.map(p => `<div class="row">
       ${o.drawn ? `<span class="pos">P${p.base_position}</span>` : ''}
       <div class="grow"><div class="name">${esc(p.name)}</div><div class="meta">${p.devices ? `<span class="green">✓ Opened</span>` : p.link_active ? 'Link sent, not opened' : 'No link yet'}</div></div>
-      <button class="btn ghost" style="width:auto;padding:10px 14px;font-size:15px" data-link="${p.id}" data-name="${esc(p.name)}">${p.link_active ? 'New link' : 'Create link'}</button></div>`).join('') + `</div>
+      <button class="btn ghost" style="width:auto;min-height:44px;padding:8px 14px;font-size:15px" data-link="${p.id}" data-name="${esc(p.name)}">${p.link_active ? 'New link' : 'Create link'}</button></div>`).join('') + `</div>
     <p class="foot">A new link signs the player out of their old one. Use it if a link is lost or shared by mistake.</p>`;
 
   if (setup){
@@ -496,7 +703,7 @@ async function showAdmin(){
   const start = document.getElementById('start');
   if (start) start.onclick = async () => {
     if (!armed(start, 'Tap again to open picks')) return;
-    try { await rpc('admin_start_season', {p_season: S.ctx.season}); S.ctx = await rpc('get_app_context'); toast('Round 1 is open for picks.'); go('race'); }
+    try { await rpc('admin_start_season', {p_season: S.ctx.season}); S.ctx = await rpc('get_app_context'); toast('Round 1 is open for picks.'); go('home'); }
     catch(e){ toast(errText(e)); }
   };
 }
@@ -514,19 +721,19 @@ async function issueLink(btn){
 }
 function shareDrawCard(){
   const o = S.admin, W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), F = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif';
-  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, W, H);
+  const g = c.getContext('2d'), F = 'Inter,system-ui,sans-serif';
+  g.fillStyle = '#23272d'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#d70a0a'; g.fillRect(0, 0, W, 14);
-  g.fillStyle = '#9aa3b5'; g.font = `700 30px ${F}`; g.fillText(`GRID MASTERS ${o.season}`, 80, 120);
-  g.fillStyle = '#f2f4f8'; g.font = `800 72px ${F}`; g.fillText('The draw', 80, 200);
-  g.fillStyle = '#9aa3b5'; g.font = `400 32px ${F}`; g.fillText('Round 1 pick order. It reverses every race.', 80, 255);
+  g.fillStyle = '#d3d9e0'; g.font = `700 30px ${F}`; g.fillText(`Grid Masters ${o.season}`, 80, 120);
+  g.fillStyle = '#ffffff'; g.font = `800 72px ${F}`; g.fillText('The draw', 80, 200);
+  g.fillStyle = '#d3d9e0'; g.font = `400 32px ${F}`; g.fillText('Round 1 pick order. It reverses every race.', 80, 255);
   o.players.forEach((p, i) => {
     const col = i < 8 ? 0 : 1, row = i % 8, x = 80 + col * 470, y = 330 + row * 110;
-    g.fillStyle = '#151922'; g.beginPath(); g.roundRect(x, y, 440, 90, 18); g.fill();
-    g.fillStyle = i === 0 ? '#f5b83d' : '#f2f4f8'; g.font = `800 40px ${F}`; g.fillText(`P${p.base_position}`, x + 28, y + 60);
-    g.fillStyle = '#f2f4f8'; g.font = `700 40px ${F}`; g.fillText(p.name, x + 130, y + 60);
+    g.fillStyle = '#343a43'; g.beginPath(); g.roundRect(x, y, 440, 90, 8); g.fill();
+    g.fillStyle = '#ffffff'; g.font = `800 40px ${F}`; g.fillText(`P${p.base_position}`, x + 28, y + 60);
+    g.fillStyle = '#ffffff'; g.font = `700 40px ${F}`; g.fillText(p.name, x + 130, y + 60);
   });
-  g.fillStyle = '#9aa3b5'; g.font = `400 28px ${F}`; g.fillText('Picks close Thursdays at 21:00 UK time.', 80, H - 60);
+  g.fillStyle = '#d3d9e0'; g.font = `400 28px ${F}`; g.fillText('Picks close Thursdays at 21:00 UK time.', 80, H - 60);
   c.toBlob(async blob => {
     const file = new File([blob], `grid-masters-${o.season}-draw.png`, {type:'image/png'});
     if (navigator.canShare?.({files:[file]})){ try { await navigator.share({files:[file]}); return; } catch(_){ return; } }
@@ -537,7 +744,7 @@ function showResultsPicker(){
   const r = S.resRace; if (!r) return go('admin');
   const L = S.res, left = S.ctx.drivers.filter(d => !L.includes(d.code));
   $app.innerHTML = `<div class="back"><button class="iconbtn" data-go="admin" aria-label="Back">‹</button>
-      <div><h1 style="font-size:22px;margin:0">Enter result</h1><div class="sub">${esc(gpName(r.name))} · top 10 in finishing order</div></div></div>
+      <div><h1 style="font-size:22px">Enter result</h1><div class="sub">${esc(gpName(r.name))} · top 10 in finishing order</div></div></div>
     <div class="list">${L.map((c, i) => { const d = driver(c); return `<div class="row"><span class="pos">P${i+1}</span>
       <div class="grow"><div class="name">${esc(d.first)} ${esc(d.last)}</div><div class="meta">${sw(d.team)}${esc(d.team)}</div></div>
       <button class="iconbtn del" data-rdel="${i}" aria-label="Remove ${esc(d.last)}">✕</button></div>`; }).join('') || '<p class="empty">Tap the winner first, then P2 and so on.</p>'}</div>
